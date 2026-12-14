@@ -125,6 +125,8 @@ export function exportAllData(): string {
       profile: loadProfile(),
       history: loadHistory(),
       reviews: loadReviews(),
+      current: loadCurrentGame(),
+      puzzles: loadPuzzleProgress(),
       settings: JSON.parse(localStorage.getItem('chesspro.settings.v1') ?? '{}'),
     },
     null,
@@ -146,6 +148,12 @@ export function importAllData(json: string): { ok: boolean; error?: string; coun
     saveProfile({ ...emptyProfile(), ...profile });
     saveHistory(history);
     saveReviews(reviews);
+    if (parsed.puzzles && typeof parsed.puzzles === 'object') {
+      localStorage.setItem(PUZZLE_KEY, JSON.stringify(parsed.puzzles));
+    }
+    if (parsed.current && typeof parsed.current === 'object' && (parsed.current as { id?: string }).id) {
+      localStorage.setItem(CURRENT_KEY, JSON.stringify(parsed.current));
+    }
     if (parsed.settings && typeof parsed.settings === 'object') {
       localStorage.setItem('chesspro.settings.v1', JSON.stringify(parsed.settings));
     }
@@ -157,4 +165,29 @@ export function importAllData(json: string): { ok: boolean; error?: string; coun
 
 export function clearAllData(): void {
   [PROFILE_KEY, HISTORY_KEY, REVIEWS_KEY, CURRENT_KEY, PUZZLE_KEY].forEach(removeKey);
+}
+
+export function clearCache(): void {
+  const keys = Object.keys(localStorage).filter(
+    (key) => key.startsWith('chesspro.cache') || key.startsWith('cache.'),
+  );
+  keys.forEach((key) => localStorage.removeItem(key));
+}
+
+export function storageInfo(): {
+  mode: string;
+  profileGames: number;
+  history: number;
+  reviews: number;
+  puzzlesSolved: number;
+  current: boolean;
+} {
+  return {
+    mode: 'localStorage (persistent per install/profile)',
+    profileGames: loadProfile().gamesPlayed,
+    history: loadHistory().length,
+    reviews: loadReviews().length,
+    puzzlesSolved: Number(loadPuzzleProgress().solved ?? 0),
+    current: Boolean(loadCurrentGame()),
+  };
 }

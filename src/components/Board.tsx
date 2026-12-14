@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createChess, isPromotionMove, pieceAt, pieceUnicode, squareColor } from '../core/chess';
+import { ArrowOverlay, type ChessArrow } from './ArrowOverlay';
 
 export type BoardProps = {
   fen: string;
@@ -15,6 +16,7 @@ export type BoardProps = {
   showLegal?: boolean;
   boardColor?: 'green' | 'brown' | 'blue' | 'purple' | 'mono';
   pieceStyle?: 'classic' | 'neo';
+  arrows?: ChessArrow[];
   className?: string;
 };
 
@@ -28,6 +30,8 @@ const COLORS: Record<string, { light: string; dark: string }> = {
 
 const FILES = 'abcdefgh';
 const RANKS = '87654321';
+
+type PieceRef = { id: string; square: string; type: string; color: string };
 
 export function Board({
   fen,
@@ -43,14 +47,18 @@ export function Board({
   showLegal = true,
   boardColor = 'green',
   pieceStyle = 'classic',
+  arrows = [],
   className = '',
 }: BoardProps) {
   const chess = useMemo(() => createChess(fen), [fen]);
   const [localSelected, setLocalSelected] = useState<string | null>(null);
+  const [capture, setCapture] = useState<{ key: number; square: string } | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const prevRef = useRef<{ pieces: PieceRef[]; rects: Record<string, DOMRect> } | null>(null);
+
   const active = selected ?? localSelected;
 
   const squares = useMemo(() => {
-    const board = chess.board();
     const out: { square: string; piece: ReturnType<typeof pieceAt>; light: boolean }[] = [];
     for (let r = 0; r < 8; r++) {
       for (let f = 0; f < 8; f++) {
@@ -59,7 +67,7 @@ export function Board({
         const square = FILES[f] + rank;
         const piece = pieceAt(chess, square);
         out.push({ square, piece, light: squareColor(square, orientation === 'white') === 'light' });
-        void board;
+        void file;
       }
     }
     return out;
@@ -70,6 +78,60 @@ export function Board({
     if (!active) return [] as string[];
     return chess.moves({ square: active as never, verbose: true }).map((m) => m.to);
   }, [legalTargets, active, chess]);
+
+  // FLIP animation: pieces glide to their new squares, captures flash the destination.
+  useLayoutEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+
+    const pieces: PieceRef[] = [];
+    squares.forEach(({ square, piece }, index) => {
+      if (piece) pieces.push({ id: `${piece.color}${piece.type}${index}`, square, type: piece.type, color: piece.color });
+    });
+    const rects: Record<string, DOMRect> = {};
+    squares.forEach(({ square }) => {
+      const el = board.querySelector<HTMLElement>(`[data-square="${square}"]`);
+      if (el) rects[square] = el.getBoundingClientRect();
+    });
+
+    const prev = prevRef.current;
+    if (prev) {
+      const moved: { id: string; dx: number; dy: number; square: string }[] = [];
+      if (prev.pieces.length === pieces.length) {
+        prev.pieces.forEach((old, index) => {
+          const next = pieces[index];
+          if (!next || next.square === old.square) return;
+          const from = prev.rects[old.square];
+          const to = rects[next.square];
+          if (!from || !to) return;
+          moved.push({ id: next.id, dx: to.left - from.left, dy: to.top - from.top, square: next.square });
+        });
+      } else if (prev.pieces.length > pieces.length && lastMove?.to) {
+        // A capture: flash the square the captured piece stood on.
+        setCapture({ key: Date.now(), square: lastMove.to });
+      }
+
+      for (const move of moved) {
+        const el = board.querySelector<HTMLElement>(`[data-square="${move.square}"] .piece`);
+        if (!el) continue;
+        el.style.transition = 'none';
+        el.style.transform = `translate(${move.dx}px, ${move.dy}px)`;
+        void el.offsetWidth;
+        el.style.transition = 'transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1)';
+        el.style.transform = 'translate(0px, 0px)';
+        const done = () => {
+          el.style.transition = '';
+          el.style.transform = '';
+          el.removeEventListener('transitionend', done);
+        };
+        el.addEventListener('transitionend', done);
+        window.setTimeout(done, 400);
+      }
+    }
+
+    prevRef.current = { pieces, rects };
+    // lastMove.to drives the capture flash only when a piece was removed.
+  }, [fen, squares, lastMove?.to]);
 
   function click(square: string) {
     if (disabled) return;
@@ -82,7 +144,6 @@ export function Board({
       }
       const clicked = chess.get(square as never);
       if (clicked && clicked.color === chess.turn()) {
-        // pick another own piece
         onSelect?.(square);
         setLocalSelected(square);
         return;
@@ -110,12 +171,14 @@ export function Board({
   }
 
   const colors = COLORS[boardColor] ?? COLORS.green;
+  const turn = chess.turn();
 
   return (
-    <div className={`board ${className}`} role="grid" aria-label="Chess board">
+    <div className={`board ${className}`} role="grid" aria-label="Chess board" ref={boardRef}>
       {squares.map(({ square, piece, light }) => {
         const isSelected = active === square;
-        const isTarget = targets.includes(square);
+        const isTarget = showLegal && targets.includes(square);
+        const isCapture = isTarget && !!piece && piece.color !== turn;
         const isLast = lastMove && (lastMove.from === square || lastMove.to === square);
         const isCheck = checkSquare === square;
         const pieceUnicode_ = piece ? pieceUnicode(piece.type, piece.color) : '';
@@ -124,23 +187,26 @@ export function Board({
             key={square}
             type="button"
             role="gridcell"
+            data-square={square}
             aria-label={`${square}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`}
             aria-pressed={isSelected}
             className={[
               'square',
               light ? 'light' : 'dark',
               isSelected ? 'selected' : '',
-              isTarget ? 'target' : '',
+              isTarget ? (isCapture ? 'capture-target' : 'target') : '',
               isLast ? 'last-move' : '',
               isCheck ? 'check' : '',
-            ].join(' ')}
-            style={{
-              background: isSelected ? '#2f8f6b' : isTarget ? undefined : light ? colors.light : colors.dark,
-            }}
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={{ background: light ? colors.light : colors.dark }}
             onClick={() => click(square)}
             disabled={disabled}
           >
-            {isTarget && <span className="target-dot" />}
+            {isTarget && !isCapture && <span className="target-dot" />}
+            {isTarget && isCapture && <span className="capture-cross" />}
+            {capture && capture.square === square && <span className="capture-flash" key={capture.key} />}
             {piece && <span className={`piece ${piece.color} ${pieceStyle}`}>{pieceUnicode_}</span>}
             {square[0] === (orientation === 'white' ? 'a' : 'h') && (
               <span className="coord file">{square[1]}</span>
@@ -151,6 +217,7 @@ export function Board({
           </button>
         );
       })}
+      <ArrowOverlay arrows={arrows} orientation={orientation} />
     </div>
   );
 }

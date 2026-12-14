@@ -1,0 +1,12 @@
+import { Chess } from 'chess.js';
+const c = new Chess('r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 4 4');
+const t0 = Date.now();
+let n = 0;
+for (let i = 0; i < 3000; i++) for (const m of c.moves({ verbose: true })) n++;
+console.log('moves/sec', Math.round(n / ((Date.now() - t0) / 1000)));
+const c2 = new Chess('8/8/8/8/8/8/8/K6k w - - 0 1');
+const t1 = Date.now();
+let n2 = 0;
+for (let i = 0; i < 5000; i++) for (const m of c2.moves({ verbose: true })) n2++;
+console.log('moves/sec sparse', Math.round(n2 / ((Date.now() - t1) / 1000)));
+console.log('chess.js', (await import('chess.js/package.json', { with: { type: 'json' } })).default.version);

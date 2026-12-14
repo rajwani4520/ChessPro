@@ -9,6 +9,21 @@ export type Difficulty =
   | 'advanced'
   | 'expert'
   | 'master';
+
+export type BotProfile = {
+  id: string;
+  name: string;
+  avatar: string;
+  eloMin: number;
+  eloMax: number;
+  difficulty: Difficulty;
+  style: string;
+  personality: string;
+  bio: string;
+  intro: string;
+  characteristics: string[];
+  accent: string;
+};
 export type PuzzleLevel = 'beginner' | 'easy' | 'intermediate' | 'advanced' | 'expert' | 'master';
 export type PuzzleCategory =
   | 'mate-1'
@@ -19,6 +34,9 @@ export type PuzzleCategory =
   | 'skewers'
   | 'discovered'
   | 'double-attacks'
+  | 'deflection'
+  | 'attraction'
+  | 'back-rank'
   | 'endgame';
 
 export type Profile = {
@@ -61,6 +79,8 @@ export type GameRecord = {
   clockWhiteMs?: number;
   clockBlackMs?: number;
   startedAt?: number;
+  botId?: string;
+  botName?: string;
 };
 
 export type MoveClass =
@@ -116,10 +136,13 @@ export type Settings = {
   masterVolume: number;
   sfxVolume: number;
   musicVolume: number;
+  musicEnabled: boolean;
   mute: boolean;
   performanceProfile: 'battery' | 'balanced' | 'performance';
   showCheckIndicator: boolean;
   confirmReset: boolean;
+  onboardingCompleted: boolean;
+  onboardingDifficulty: Difficulty;
 };
 
 export type Puzzle = {

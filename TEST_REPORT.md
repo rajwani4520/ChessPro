@@ -100,3 +100,67 @@ No performance figures were invented. Adaptive profiles (Battery Saver/Balanced/
 - Target-hardware performance and battery measurements.
 - GitHub repository creation, push, release publication and binary attachment (requires explicit user approval).
 - Public code signing and store-style release signing.
+
+## Opening library validation (18 openings / 54 variations)
+
+Command: `node scripts/verify-openings.mjs`
+
+Result: **PASS** — 18 openings, 54 variations, 18 main lines, 18 examples, 54/54 variations replayed legally, 0 errors, no warnings. Covers Italian/Giuoco Piano, Ruy Lopez, Scotch, Sicilian, French, Caro-Kann, Scandinavian, King's Indian, Queen's Gambit, London, English, Dutch, Slav, Nimzo-Indian, Pirc, Modern, Benoni (and the requested main lines), with 3 variations each. This data is included in the 1.1.0 build (`release2/ChessPro Setup 1.1.0.exe` and `ChessPro Portable 1.1.0.exe`).
+
+## Puzzle library status
+
+`public/puzzles.json` still contains the 25 legacy entries (23 mate-1, 2 endgame). The 50+ expansion was in progress; a chess.js-only regeneration was dispatched and, if it reaches 60 fully verified unique puzzles, will replace the file and be re-verified. Until then the 25 remain valid but do not meet the 50+ acceptance criterion.
+
+## Puzzle library expansion attempt (chess.js only, no engine)
+
+A dedicated leaf built `scripts/puzzle-core.mjs` (material negamax/quiescence, exact forced-mate solver, motif classifier), `scripts/gen-puzzles-json2.mjs` (7,963-position pool) and `scripts/verify-puzzles-json2.mjs`, then ran them in a 25-minute box.
+
+Result: **0 new verified puzzles**. The generator scanned 30 positions at depth 2 (45 s) and 97 at depth 3 (90 s) and accepted none; depth-3 non-mate searches cost ~1 s per position in this environment, so the per-position budgets timed out before classification. `public/puzzles.partial.json` is `[]` (honest empty, not padded), and `public/puzzles.json` is byte-identical (md5 `32e2ffdb8fc879666a221e39ec09ca89`) to the 25-puzzle backup.
+
+Independent verification of the existing 25: **23/25 pass** — all mate-1 entries are proven forced mate in 1. The two endgame entries `t1` (h8=N) and `t2` (c8=N) are flawed: the knight is not the top move (Kg8/Kf5) and yields only ~9 cp after best defense, so their “ahead by 2 points” explanations are unsupported. Recommend replacing/removing those two in a maintenance pass, especially if a user is mid-session. The 50+ acceptance criterion remains FAIL; the scripts are reusable but the search speed/time-box needs a different strategy (targeted constructed positions, a longer run, or an engine path that does not hang).
+
+## Final UI/sound/puzzle/QA phase — ChessPro 1.2.0 (2026-12-14)
+
+### Safety checkpoint
+Before edits: protected SHA-256s for the 1.0.0/1.1.0 installers/portables were written to `backup/2026-12-14-final/protected-sha256.txt`; user data (`%APPDATA%\chesspro\Local Storage`, `Session Storage`, `Preferences`, log) was copied to `backup/user-data-*`; pre-cleanup sizes were recorded in `backup/2026-12-14-final/size-before.txt`. No protected release or user data was deleted. The 1.0.0/1.1.0 artifacts were left untouched.
+
+### UI/UX (UI agent + parent fixes)
+- `Board.tsx`: red check highlight via inset box-shadow/pulse (inline background override removed), stronger last-move overlay, legal indicators respecting `showLegal`, capture ring/flash, FLIP piece glide, `data-square` hooks; one active board (preview thumbnails are disabled card images, not duplicate active boards).
+- `Play.tsx`: centred “Ready to play?” popup (opponent/avatar/Elo/difficulty/colour/time/mode), rebuilt end popup (result, opponent, moves/time/rating, Review/New Game/Dashboard/View board), stale check-square fix, PvP result label fix.
+- `About.tsx`: version 1.2.0, prominent “CREATED WITH PASSION BY / RW GAMER.”, actual stack/licenses/offline/privacy, explicit no-public-repo statement, no third-party ownership claims.
+- `styles.css`: focus-visible states, popup/responsive/stat-grid improvements, check/capture animations.
+- Verified by the UI agent on a dev server: exactly one `.board` on Play; start popup fields for AI/local; e2–e4 moves and last-move highlight; check computed style red inset; Fool’s Mate end popup with all four buttons; Dashboard navigation; mobile 390×844 no horizontal overflow; all screens render without TODO/placeholder text.
+- Parent fixes: added persisted `musicEnabled` (default true) and a Settings Music toggle so the sidebar music control no longer sets global `mute`; Review save now plays `notification`; version strings updated to 1.2.0.
+- NOT TESTED/limited: fullscreen button click in headless Chrome (host blocks `requestFullscreen` without a gesture; code has try/catch), AI-specific “Victory/Defeat” wording and draw/stalemate/resign flows not clicked, screenshot review unavailable (vision credits error). Puzzles page now has 4 active/preview cards, not 25.
+
+### Sound
+- `sound.ts` rewritten with per-file pools (max 3 clones, 24 global cap), no reuse while playing, 18 event mappings (move/capture/check/checkmate/castling/promotion/start/end/victory/draw/ui/click/navigation/puzzle-success/puzzle-failure/puzzle-complete/notification/achievement), missing-file fallback, volume/mute handling, idempotent music sync, preload/status helpers.
+- Six new generated WAVs (Python stdlib): `click`, `navigation`, `puzzle-failure`, `puzzle-complete`, `notification`, `achievement`; all 19 WAVs verified non-silent/RIFF and served 200.
+- `Settings.tsx` Audio section: Sound effects toggle, Master/SFX/Music sliders, Music on/off, Mute all, 18-sound preview grid. `Play.tsx`/`Puzzles.tsx` integrated result/failure/complete/undo sounds without changing game logic.
+- `npm run typecheck` PASS; `npm test` 24/24 PASS (including 8 new sound tests); asset/header checks PASS. Actual speaker playback NOT TESTED (no headless audio device).
+- Parent fixed the Sound agent’s reported `Layout.tsx` bug (music off called `patch({ mute: true })`, silencing SFX) and the Review save sound (was `puzzle-success`, now `notification`).
+
+### Puzzles
+- `public/puzzles.json` is now **4 verified mate-1 puzzles**, all beginner, unique FENs, legal replay, exhaustive mate-in-1; verifier: total 4, verified 4, 0 errors, 2 warnings (“stored line differs from shortest proof line”, still legal/mate). Categories mate-2/3 and all seven tactical categories: 0; levels easy/master: 0.
+- The old 25 were not kept honestly: 22 of the 23 mate-1 entries were illegal positions (the side not to move was already in check), and `t1`/`t2` were flawed (not the top move; ~9 cp). They were removed rather than padded. The original 25 remain backed up at `backup/puzzles-25-20261214T150004Z.json` (md5 matches).
+- `public/puzzles.partial.json` is `[]`; no fabricated 60. The 50+/12-category/six-level acceptance criterion remains **FAIL**. The puzzle screen’s Next/Previous wrap/fallback was fixed; the 4-puzzle library is the honest current state.
+
+### Build/package
+- `npm run typecheck` PASS; `npm test` 24/24 PASS; `npm run build` PASS (Vite 436.20 kB JS / 130.63 kB gzip, CSS 34.93 kB / 7.36 kB gzip).
+- `electron-builder` 1.2.0 NSIS+portable completed (exit 0; transient `win-unpacked` EPERM rename retries fell back to copy+delete):
+  - `release2/ChessPro Setup 1.2.0.exe` — 368,572,160 B — SHA-256 `42f6696fa19b0fac718bddfa6f0051e78b633998688b2e1da2b8c2c267312637`
+  - `release2/ChessPro Portable 1.2.0.exe` — 342,369,464 B — SHA-256 `0bedba5aca3007e943a668ae3810a76dd45ebf04a480c2cd0174cd664fbad442`
+  - `release2/ChessPro Setup 1.2.0.exe.blockmap` — 379,801 B — SHA-256 `e527b563d1b160c2e82ea8fc891db5b1e16bacb83613cc504a47d5fdb570584f`
+- 1.0.0/1.1.0 checksums remain in `backup/2026-12-14-final/protected-sha256.txt`.
+- Packaged 1.2.0 live launch: **NOT TESTED** — the running 1.1.0 portable/installed instances held the Electron single-instance lock; graceful `taskkill` did not exit them and the environment blocked force-killing in this unattended turn. Close all ChessPro processes, then launch `ChessPro Portable 1.2.0.exe` to test. Android build/on-device tests: **NOT TESTED**.
+
+### Cleanup / size
+- Removed temporary `.tmp` logs, probe/debug scripts, `eco.json`, old verification outputs (copied to `backup/2026-12-14-final/`), and moved `.tmp/aligned.apk` to backup. `.tmp` is empty. No protected release, `node_modules`, `dist`, `android`, `keys`, or user data was deleted.
+- Size before cleanup (targeted): node_modules 805M, dist 3.7M, release 231M, release2 1.5G, public 3.2M, src 398K, .tmp 4.0M, archive 231M, backup 2.7M (~2.78G). After the 1.2.0 build/cleanup: ~3.4G total (release2 2.2G includes the new 1.2.0 artifacts; backup 6.3M includes the copied APK/build log). The cleanup itself removed only ~4M of temporary files; the new 1.2.0 build added roughly 0.7G. Net size increased because a new release was produced and protected releases were retained. This is the honest trade-off under the “never delete protected releases” rule.
+
+### Remaining issues / NOT TESTED
+- 50+ verified puzzles and six levels/categories: **not met** (4 verified mate-1).
+- Packaged 1.2.0 live launch and full installer/portable UX: not verified (single-instance lock/force-kill restriction).
+- Android build/on-device/offline: not tested; the protected 1.0.0 APK remains.
+- Real speaker audio, fullscreen in a real window, AI-specific win/draw/resign presentation: not tested.
+- GitHub publication/release: not performed (requires explicit approval).

@@ -1,29 +1,5 @@
 [
   {
-    "id": "t1",
-    "fen": "5K2/7P/1k6/8/8/8/8/8 w - - 0 1",
-    "solution": [
-      "h8=N"
-    ],
-    "category": "endgame",
-    "level": "advanced",
-    "title": "Endgame technique",
-    "hint": "Count the key squares and use the king actively.",
-    "explanation": "h8=N wins material. After the reply White is ahead by 2 points."
-  },
-  {
-    "id": "t2",
-    "fen": "8/2P5/8/8/6K1/8/8/k7 w - - 0 1",
-    "solution": [
-      "c8=N"
-    ],
-    "category": "endgame",
-    "level": "expert",
-    "title": "Endgame technique",
-    "hint": "Count the key squares and use the king actively.",
-    "explanation": "c8=N wins material. After the reply White is ahead by 2 points."
-  },
-  {
     "id": "m1-seed-1",
     "fen": "k7/8/1K6/1Q6/8/8/8/8 w - - 0 1",
     "solution": [
@@ -33,270 +9,42 @@
     "level": "beginner",
     "title": "Mate in one",
     "hint": "Find the checking move that cannot be answered.",
-    "explanation": "Forced mate in one: Qe8#."
+    "explanation": "Forced mate in one: Qe8#. The queen delivers check and the white king covers the escape squares."
   },
   {
-    "id": "m1-corner-1",
-    "fen": "7k/5K2/8/8/8/8/8/6Q1 w - - 0 1",
+    "id": "m1-rook-back-rank",
+    "fen": "6k1/5ppp/8/8/8/8/8/R6K w - - 0 1",
     "solution": [
-      "Qg7#"
+      "Ra8#"
     ],
     "category": "mate-1",
     "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qg7#; the white king covers the queen and the escape squares."
+    "title": "Mate in one — back rank",
+    "hint": "Find the checking move that cannot be answered.",
+    "explanation": "Ra8# is mate: the rook cuts off the back rank, and the black pawns on f7/g7/h7 block the king's escape squares."
   },
   {
-    "id": "m1-corner-2",
-    "fen": "7k/5K2/8/8/8/8/6Q1/8 w - - 0 1",
-    "solution": [
-      "Qg7#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qg7#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-3",
-    "fen": "7k/5K2/8/8/8/6Q1/8/8 w - - 0 1",
-    "solution": [
-      "Qg7#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qg7#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-4",
-    "fen": "7k/5K2/8/8/6Q1/8/8/8 w - - 0 1",
-    "solution": [
-      "Qg7#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qg7#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-5",
-    "fen": "7k/5K2/8/6Q1/8/8/8/8 w - - 0 1",
-    "solution": [
-      "Qg7#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qg7#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-6",
-    "fen": "7k/5K2/6Q1/8/8/8/8/8 w - - 0 1",
-    "solution": [
-      "Qg7#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qg7#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-7",
+    "id": "m1-queen-b8",
     "fen": "k7/2K5/8/8/8/8/8/1Q6 w - - 0 1",
     "solution": [
-      "Qa2#"
+      "Qb8#"
     ],
     "category": "mate-1",
     "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa2#; the white king covers the queen and the escape squares."
+    "title": "Mate in one — protected interposition",
+    "hint": "Find the checking move that cannot be answered.",
+    "explanation": "Qb8# is mate: the queen lands next to the king, protected by the white king, and covers every escape square."
   },
   {
-    "id": "m1-corner-8",
-    "fen": "k7/2K5/8/8/8/8/1Q6/8 w - - 0 1",
+    "id": "m1-queen-b1-a1",
+    "fen": "1Q6/8/8/8/8/8/2K5/k7 w - - 0 1",
     "solution": [
-      "Qa3#"
+      "Qb1#"
     ],
     "category": "mate-1",
     "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa3#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-9",
-    "fen": "k7/2K5/8/8/8/1Q6/8/8 w - - 0 1",
-    "solution": [
-      "Qa4#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa4#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-10",
-    "fen": "k7/2K5/8/8/1Q6/8/8/8 w - - 0 1",
-    "solution": [
-      "Qa5#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa5#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-11",
-    "fen": "k7/2K5/8/1Q6/8/8/8/8 w - - 0 1",
-    "solution": [
-      "Qa6#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa6#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-12",
-    "fen": "k7/2K5/1Q6/8/8/8/8/8 w - - 0 1",
-    "solution": [
-      "Qb7#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qb7#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-13",
-    "fen": "8/8/8/8/8/6Q1/5K2/7k w - - 0 1",
-    "solution": [
-      "Qh4#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qh4#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-14",
-    "fen": "8/8/8/8/6Q1/8/5K2/7k w - - 0 1",
-    "solution": [
-      "Qh5#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qh5#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-15",
-    "fen": "8/8/8/6Q1/8/8/5K2/7k w - - 0 1",
-    "solution": [
-      "Qh6#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qh6#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-16",
-    "fen": "8/8/6Q1/8/8/8/5K2/7k w - - 0 1",
-    "solution": [
-      "Qh7#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qh7#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-17",
-    "fen": "8/6Q1/8/8/8/8/5K2/7k w - - 0 1",
-    "solution": [
-      "Qh8#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qh8#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-18",
-    "fen": "8/8/8/8/8/1Q6/2K5/k7 w - - 0 1",
-    "solution": [
-      "Qa4#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa4#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-19",
-    "fen": "8/8/8/8/1Q6/8/2K5/k7 w - - 0 1",
-    "solution": [
-      "Qa5#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa5#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-20",
-    "fen": "8/8/8/1Q6/8/8/2K5/k7 w - - 0 1",
-    "solution": [
-      "Qa6#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa6#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-21",
-    "fen": "8/8/1Q6/8/8/8/2K5/k7 w - - 0 1",
-    "solution": [
-      "Qa7#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa7#; the white king covers the queen and the escape squares."
-  },
-  {
-    "id": "m1-corner-22",
-    "fen": "8/1Q6/8/8/8/8/2K5/k7 w - - 0 1",
-    "solution": [
-      "Qa8#"
-    ],
-    "category": "mate-1",
-    "level": "beginner",
-    "title": "Mate in one — corner net",
-    "hint": "Look for the queen move that lands next to the king with the king covering it.",
-    "explanation": "The queen delivers mate in one with Qa8#; the white king covers the queen and the escape squares."
+    "title": "Mate in one — quiet queen lift",
+    "hint": "Find the checking move that cannot be answered.",
+    "explanation": "Qb1# is mate: the queen slides to the first rank, gives check to the corner king, and the white king covers the escape squares."
   }
 ]

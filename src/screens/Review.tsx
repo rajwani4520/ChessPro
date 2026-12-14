@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
-import { Download, Play, Save, Trash2, X } from 'lucide-react';
+import { Download, Play, Save, Trash2, X, FlipHorizontal2, Eye, ArrowLeft, ArrowRight } from 'lucide-react';
 import type { AnalyzedMove, GameRecord, Review } from '../types';
+import type { ChessArrow } from '../components/ArrowOverlay';
 import { useApp } from '../core/store';
 import { ChessEngine, createEngine } from '../core/engine';
+import { Board } from '../components/Board';
 import { buildPgn } from '../core/format';
 import { accuracyFromLoss } from '../core/elo';
 import { buildAnalyzedMoves, infoFromLine } from '../core/analysis';
 import { PERFORMANCE_PRESETS } from '../core/settings';
-import { Board } from '../components/Board';
 import { EvalGraph } from '../components/EvalGraph';
 import { Button, Card, Badge, EmptyState } from '../components/UI';
 import { playSfx } from '../core/sound';
@@ -60,6 +61,20 @@ function accuracyOf(moves: AnalyzedMove[]): number {
   return accuracyFromLoss(total / moves.length);
 }
 
+function accuracyBySide(moves: AnalyzedMove[]): { white: number; black: number } {
+  const side = (mover: 'w' | 'b') => {
+    const relevant = moves.filter((m) => (m.ply % 2 === 1 ? 'w' : 'b') === mover);
+    if (relevant.length === 0) return 100;
+    let total = 0;
+    relevant.forEach((m) => {
+      const loss = mover === 'w' ? m.evalBefore - m.evalAfter : m.evalAfter - m.evalBefore;
+      total += Math.max(0, Math.min(1000, loss));
+    });
+    return accuracyFromLoss(total / relevant.length);
+  };
+  return { white: side('w'), black: side('b') };
+}
+
 function fenAt(game: GameRecord, ply: number): string {
   const chess = new Chess();
   for (let i = 0; i < Math.min(ply, game.moves.length); i++) chess.move(game.moves[i]);
@@ -85,6 +100,85 @@ function checkSquareAt(game: GameRecord, ply: number): string | null {
   return null;
 }
 
+function moveFromTo(fen: string, san: string): { from: string; to: string } | null {
+  try {
+    const chess = new Chess(fen);
+    const move = chess.move(san);
+    return move ? { from: move.from, to: move.to } : null;
+  } catch {
+    return null;
+  }
+}
+
+function moveIsTactical(game: GameRecord, ply: number, san: string): boolean {
+  try {
+    const chess = new Chess();
+    for (let i = 0; i < Math.min(ply - 1, game.moves.length); i++) chess.move(game.moves[i]);
+    const move = chess.move(san);
+    if (!move) return false;
+    return Boolean(
+      (move as { captured?: string }).captured ||
+        move.promotion ||
+        (move as { check?: boolean }).check ||
+        (move as { checkmate?: boolean }).checkmate,
+    );
+  } catch {
+    return false;
+  }
+}
+
+function ReviewBoard({
+  game,
+  ply,
+  currentEval,
+  currentSan,
+  orientation,
+  showPlayed,
+  showBest,
+  showTactical,
+}: {
+  game: GameRecord;
+  ply: number;
+  currentEval: { bestSan: string; pv: string[]; evalAfter: number } | null;
+  currentSan?: string;
+  orientation: 'white' | 'black';
+  showPlayed: boolean;
+  showBest: boolean;
+  showTactical: boolean;
+}) {
+  const fen = fenAt(game, ply);
+  const lastMove = lastMoveAt(game, ply);
+  const arrows: ChessArrow[] = [];
+
+  if (ply > 0 && lastMove && showPlayed) {
+    const tactical = currentSan ? moveIsTactical(game, ply, currentSan) : false;
+    arrows.push({
+      from: lastMove.from,
+      to: lastMove.to,
+      color: showTactical && tactical ? 'tactical' : 'played',
+    });
+  }
+
+  if (showBest && currentEval?.bestSan) {
+    const best = moveFromTo(fen, currentEval.bestSan);
+    if (best && !(lastMove && best.from === lastMove.from && best.to === lastMove.to)) {
+      arrows.push({ from: best.from, to: best.to, color: 'best' });
+    }
+  }
+
+  return (
+    <Board
+      fen={fen}
+      lastMove={lastMove}
+      checkSquare={checkSquareAt(game, ply)}
+      arrows={arrows}
+      orientation={orientation}
+      disabled
+      showLegal={false}
+    />
+  );
+}
+
 export default function Review() {
   const {
     reviewGame,
@@ -104,6 +198,15 @@ export default function Review() {
   const [progress, setProgress] = useState(0);
   const [saved, setSaved] = useState<Review | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [currentEval, setCurrentEval] = useState<{
+    bestSan: string;
+    pv: string[];
+    evalAfter: number;
+  } | null>(null);
+  const [showPlayed, setShowPlayed] = useState(true);
+  const [showBest, setShowBest] = useState(true);
+  const [showTactical, setShowTactical] = useState(true);
+  const [orientation, setOrientation] = useState(settings.boardOrientation);
   const engineRef = useRef<ChessEngine | null>(null);
 
   useEffect(() => {
@@ -163,9 +266,57 @@ export default function Review() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.id, settings.analysisDepth]);
 
+  useEffect(() => {
+    if (!target || !analysis || analysis.length === 0) {
+      setCurrentEval(null);
+      return;
+    }
+    const engine = engineRef.current;
+    if (!engine) return;
+    let active = true;
+    const fen = fenAt(target, currentPly);
+    const depth = Math.min(settings.analysisDepth, 14);
+    engine
+      .analyze(fen, { depth, movetime: 700 })
+      .then((line) => {
+        if (!active) return;
+        if (!line) {
+          setCurrentEval(null);
+          return;
+        }
+        const info = infoFromLine(fen, line);
+        if (!active) return;
+        if (!info) {
+          setCurrentEval(null);
+          return;
+        }
+        setCurrentEval({ bestSan: info.best, pv: info.pv, evalAfter: info.cp });
+      })
+      .catch(() => setCurrentEval(null));
+    return () => {
+      active = false;
+    };
+  }, [target?.id, currentPly, analysis?.length, settings.analysisDepth]);
+
+  const currentSan = analysis && currentPly > 0 ? analysis[currentPly - 1]?.san : undefined;
+
+  const counts = useMemo(() => {
+    const result: Record<string, number> = {};
+    for (const move of analysis ?? []) result[move.classification] = (result[move.classification] ?? 0) + 1;
+    return result;
+  }, [analysis]);
+
+  const mistakes = useMemo(
+    () => (analysis ?? []).filter((m) => ['blunder', 'mistake', 'inaccuracy'].includes(m.classification)),
+    [analysis],
+  );
+  const bestMoves = useMemo(
+    () => (analysis ?? []).filter((m) => ['brilliant', 'great', 'best', 'excellent'].includes(m.classification)),
+    [analysis],
+  );
+
   const graph = useMemo(
-    () =>
-      (analysis ?? []).map((m) => ({ cp: m.evalAfter, mate: null })),
+    () => (analysis ?? []).map((m) => ({ cp: m.evalAfter, mate: null })),
     [analysis],
   );
 
@@ -187,7 +338,7 @@ export default function Review() {
     };
     addReview(review);
     setSaved(review);
-    playSfx('puzzle-success', settings);
+    playSfx('notification', settings);
   }
 
   function removeSaved(id: string) {
@@ -325,6 +476,66 @@ export default function Review() {
 
       {error && <Card className="notice notice-warn">{error}</Card>}
 
+      <Card className="review-summary-card">
+        <h2>Review summary</h2>
+        <div className="review-summary">
+          <div>
+            <span>White accuracy</span>
+            <strong>{Math.round(accuracyBySide(analysis ?? []).white)}%</strong>
+          </div>
+          <div>
+            <span>Black accuracy</span>
+            <strong>{Math.round(accuracyBySide(analysis ?? []).black)}%</strong>
+          </div>
+          <div>
+            <span>Moves</span>
+            <strong>{target.moves.length}</strong>
+          </div>
+          <div>
+            <span>Mistakes</span>
+            <strong>{mistakes.length}</strong>
+          </div>
+          <div>
+            <span>Best moves</span>
+            <strong>{bestMoves.length}</strong>
+          </div>
+        </div>
+        <div className="review-summary-lists">
+          <div>
+            <h4>Important mistakes</h4>
+            {mistakes.length === 0 ? (
+              <p className="muted small">No inaccuracies, mistakes or blunders found.</p>
+            ) : (
+              <ul>
+                {mistakes.slice(0, 6).map((move) => (
+                  <li key={move.ply}>
+                    <strong>{move.san}</strong>{' '}
+                    <Badge tone={TONE[move.classification]}>{LABEL[move.classification]}</Badge>{' '}
+                    <span className="muted small">{move.note}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>
+            <h4>Best moves & suggestions</h4>
+            {bestMoves.length === 0 ? (
+              <p className="muted small">No particularly notable best moves in this game.</p>
+            ) : (
+              <ul>
+                {bestMoves.slice(0, 6).map((move) => (
+                  <li key={move.ply}>
+                    <strong>{move.san}</strong>{' '}
+                    <Badge tone={TONE[move.classification]}>{LABEL[move.classification]}</Badge>{' '}
+                    <span className="muted small">{move.note}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </Card>
+
       <div className="review-layout">
         <div className="review-board-col">
           <div className="review-meta">
@@ -335,19 +546,42 @@ export default function Review() {
             </div>
             <span className="muted small">{progress}% analyzed</span>
           </div>
-          <Board
-            fen={fenAt(target, currentPly)}
-            lastMove={lastMoveAt(target, currentPly)}
-            checkSquare={checkSquareAt(target, currentPly)}
-            disabled
-            showLegal={false}
+          <div className="review-toolbar">
+            <div className="arrow-toggle-row">
+              <Button size="sm" variant={showPlayed ? 'soft' : 'ghost'} onClick={() => setShowPlayed((v) => !v)}>
+                <Eye size={14} /> Played
+              </Button>
+              <Button size="sm" variant={showBest ? 'soft' : 'ghost'} onClick={() => setShowBest((v) => !v)}>
+                <Eye size={14} /> Best
+              </Button>
+              <Button size="sm" variant={showTactical ? 'soft' : 'ghost'} onClick={() => setShowTactical((v) => !v)}>
+                <Eye size={14} /> Tactical
+              </Button>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setOrientation((value) => (value === 'white' ? 'black' : 'white'))}
+            >
+              <FlipHorizontal2 size={15} /> Flip
+            </Button>
+          </div>
+          <ReviewBoard
+            game={target}
+            ply={currentPly}
+            currentEval={currentEval}
+            currentSan={currentSan}
+            orientation={orientation}
+            showPlayed={showPlayed}
+            showBest={showBest}
+            showTactical={showTactical}
           />
         </div>
 
         <aside className="review-side">
           <Card>
             <h3>Current position</h3>
-            {analysis && analysis[currentPly - 1] ? (
+            {currentPly > 0 && analysis?.[currentPly - 1] ? (
               <>
                 <p>
                   <strong>{analysis[currentPly - 1].san}</strong> ·{' '}
@@ -357,7 +591,7 @@ export default function Review() {
                 </p>
                 <p className="muted small">{analysis[currentPly - 1].note}</p>
                 <div className="kv">
-                  <span>Evaluation</span>
+                  <span>Move evaluation</span>
                   <strong>
                     {analysis[currentPly - 1].evalBefore > 0 ? '+' : ''}
                     {analysis[currentPly - 1].evalBefore} →{' '}
@@ -367,11 +601,35 @@ export default function Review() {
                 </div>
                 <div className="kv">
                   <span>Best move</span>
-                  <strong>{analysis[currentPly - 1].bestSan}</strong>
+                  <strong>{currentEval?.bestSan ?? analysis[currentPly - 1].bestSan}</strong>
+                </div>
+                <div className="kv">
+                  <span>Position evaluation</span>
+                  <strong>
+                    {currentEval
+                      ? `${currentEval.evalAfter > 0 ? '+' : ''}${currentEval.evalAfter}`
+                      : 'Analyzing…'}
+                  </strong>
                 </div>
                 <div className="pv">
                   <strong>Principal variation</strong>
-                  <span>{analysis[currentPly - 1].pv.slice(0, 8).join(' ')}</span>
+                  <span>{[currentEval?.pv.slice(0, 8), analysis[currentPly - 1].pv.slice(0, 4)].flat().join(' ')}</span>
+                </div>
+              </>
+            ) : currentEval ? (
+              <>
+                <p>Starting position</p>
+                <div className="kv">
+                  <span>Best move</span>
+                  <strong>{currentEval.bestSan}</strong>
+                </div>
+                <div className="kv">
+                  <span>Position evaluation</span>
+                  <strong>{currentEval.evalAfter > 0 ? '+' : ''}{currentEval.evalAfter}</strong>
+                </div>
+                <div className="pv">
+                  <strong>Principal variation</strong>
+                  <span>{currentEval.pv.slice(0, 10).join(' ')}</span>
                 </div>
               </>
             ) : (
@@ -388,8 +646,39 @@ export default function Review() {
 
       <Card className="review-moves-card">
         <div className="dash-head">
-          <h3>Move-by-move</h3>
-          <Badge tone="neutral">{analysis?.length ?? 0} moves</Badge>
+          <div>
+            <h3>Move-by-move</h3>
+            <Badge tone="neutral">{analysis?.length ?? 0} moves</Badge>
+          </div>
+          <div className="row">
+            <Button size="sm" variant="ghost" onClick={() => setCurrentPly(0)} disabled={currentPly === 0}>
+              Start
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setCurrentPly(Math.max(0, currentPly - 1))}
+              disabled={currentPly === 0}
+            >
+              <ArrowLeft size={15} /> Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setCurrentPly(Math.min(analysis?.length ?? 0, currentPly + 1))}
+              disabled={currentPly >= (analysis?.length ?? 0)}
+            >
+              Next <ArrowRight size={15} />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setCurrentPly(analysis?.length ?? 0)}
+              disabled={currentPly >= (analysis?.length ?? 0)}
+            >
+              End
+            </Button>
+          </div>
         </div>
         <div className="review-moves">
           {analysis?.map((m) => (
@@ -421,6 +710,9 @@ function ReviewGame({
   onClose: () => void;
 }) {
   const [ply, setPly] = useState(moves.length);
+  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [showPlayed, setShowPlayed] = useState(true);
+  const [showTactical, setShowTactical] = useState(true);
   const game: GameRecord = {
     id: 'saved',
     date: 0,
@@ -440,7 +732,29 @@ function ReviewGame({
           <Badge tone="blue">Accuracy {accuracy}%</Badge>
           <Badge tone="neutral">{title}</Badge>
         </div>
-        <Board fen={fenAt(game, ply)} lastMove={lastMoveAt(game, ply)} checkSquare={checkSquareAt(game, ply)} disabled showLegal={false} />
+        <div className="review-toolbar">
+          <div className="arrow-toggle-row">
+            <Button size="sm" variant={showPlayed ? 'soft' : 'ghost'} onClick={() => setShowPlayed((v) => !v)}>
+              <Eye size={14} /> Played
+            </Button>
+            <Button size="sm" variant={showTactical ? 'soft' : 'ghost'} onClick={() => setShowTactical((v) => !v)}>
+              <Eye size={14} /> Tactical
+            </Button>
+          </div>
+          <Button size="sm" variant="ghost" onClick={() => setOrientation((value) => (value === 'white' ? 'black' : 'white'))}>
+            <FlipHorizontal2 size={15} /> Flip
+          </Button>
+        </div>
+        <ReviewBoard
+          game={game}
+          ply={ply}
+          currentEval={null}
+          currentSan={moves[ply - 1]?.san}
+          orientation={orientation}
+          showPlayed={showPlayed}
+          showBest={false}
+          showTactical={showTactical}
+        />
       </div>
       <aside className="review-side">
         <Card>

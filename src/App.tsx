@@ -10,10 +10,11 @@ import Statistics from './screens/Statistics';
 import Achievements from './screens/Achievements';
 import Settings from './screens/Settings';
 import About from './screens/About';
+import Onboarding from './components/Onboarding';
 import { useApp } from './core/store';
 
 export default function App() {
-  const { screen } = useApp();
+  const { screen, settings } = useApp();
   return (
     <Layout>
       {screen === 'play' && <Play />}
@@ -27,6 +28,7 @@ export default function App() {
       {screen === 'settings' && <Settings />}
       {screen === 'about' && <About />}
       {screen === 'dashboard' && <Dashboard />}
+      {!settings.onboardingCompleted && <Onboarding />}
     </Layout>
   );
 }

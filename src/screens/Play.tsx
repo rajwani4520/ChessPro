@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Difficulty, GameMode, GameRecord, GameResult, Winner } from '../types';
 import { DIFFICULTIES, DIFFICULTY_ORDER, ChessEngine, createEngine } from '../core/engine';
+import { BOTS, botElo, botsForDifficulty, getBot } from '../core/bots';
+import type { BotProfile } from '../types';
 import { START_FEN, createChess, isPromotionMove, pieceUnicode } from '../core/chess';
 import { buildPgn } from '../core/format';
 import { ratingChange } from '../core/elo';
@@ -9,6 +11,7 @@ import { Clock } from '../components/Clock';
 import { MoveList } from '../components/MoveList';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { Button, Card, Badge } from '../components/UI';
+import BotPicker from '../components/BotPicker';
 import { playSfx, setMusic, syncMusic } from '../core/sound';
 import { useApp } from '../core/store';
 import { PERFORMANCE_PRESETS } from '../core/settings';
@@ -91,8 +94,17 @@ export default function Play() {
 
   const [mode, setMode] = useState<GameMode>(current?.mode ?? 'ai');
   const [difficulty, setDifficulty] = useState<Difficulty>(current?.difficulty ?? settings.defaultDifficulty);
+  const [botId, setBotId] = useState<string>(current?.botId ?? BOTS[0].id);
+  const [configBotId, setConfigBotId] = useState<string>(current?.botId ?? BOTS[0].id);
+  const [botPickerOpen, setBotPickerOpen] = useState(false);
   const [playerColor, setPlayerColor] = useState<'white' | 'black' | 'both'>(
-    current?.mode === 'ai' ? (current?.playerColor === 'black' ? 'black' : 'white') : 'both',
+    current
+      ? current.mode === 'ai'
+        ? current.playerColor === 'black'
+          ? 'black'
+          : 'white'
+        : 'both'
+      : 'white',
   );
   const [moves, setMoves] = useState<string[]>(current?.moves ?? []);
   const [clockW, setClockW] = useState(current?.clockWhiteMs ?? settings.defaultClock * 1000);
@@ -108,6 +120,7 @@ export default function Play() {
   const [aiThinking, setAiThinking] = useState(false);
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null);
   const [showPanel, setShowPanel] = useState(!current);
+  const [startPopup, setStartPopup] = useState(false);
   const [paused, setPaused] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
@@ -119,6 +132,15 @@ export default function Play() {
   );
   const [configDifficulty, setConfigDifficulty] = useState<Difficulty>(current?.difficulty ?? settings.defaultDifficulty);
   const [configMinutes, setConfigMinutes] = useState(Math.max(1, Math.round(settings.defaultClock / 60)));
+
+  const activeBot = getBot(botId) ?? BOTS[0];
+  const configBot = getBot(configBotId) ?? BOTS[0];
+
+  function changeDifficulty(difficulty: Difficulty) {
+    setConfigDifficulty(difficulty);
+    const next = botsForDifficulty(difficulty)[0];
+    if (next) setConfigBotId(next.id);
+  }
 
   const chess = useMemo(() => {
     const c = createChess();
@@ -185,9 +207,13 @@ export default function Play() {
     const engine = engineRef.current;
     if (!engine) return;
     engine
-      .configure({ threads: settings.engineThreads, hashMb: settings.engineHashMb })
+      .configure({
+        threads: settings.engineThreads,
+        hashMb: settings.engineHashMb,
+        skill: DIFFICULTIES[difficulty].skill,
+      })
       .catch(() => undefined);
-  }, [settings.engineThreads, settings.engineHashMb]);
+  }, [difficulty, settings.engineThreads, settings.engineHashMb, engineReady]);
 
   useEffect(() => {
     setMusic(settings, true);
@@ -300,9 +326,11 @@ export default function Play() {
     if (mode === 'ai') {
       const human = playerColor === 'black' ? 'black' : 'white';
       score = winner === 'draw' ? 0.5 : winner === human ? 1 : 0;
-      aiRating = AI_RATINGS[difficulty];
+      aiRating = botElo(activeBot);
       rec = {
         ...base,
+        botId: activeBot.id,
+        botName: activeBot.name,
         result: score === 1 ? 'win' : score === 0 ? 'loss' : 'draw',
         winner,
         ratingChange: ratingChange(profile.rating, aiRating, score),
@@ -329,7 +357,9 @@ export default function Play() {
       difficulty: mode === 'ai' ? difficulty : undefined,
       rate: mode === 'ai',
     });
-    window.setTimeout(() => playSfx('end', settings), 600);
+    // Layered result sting first; the neutral end sting follows once it has finished,
+    // so the two never overlap.
+    window.setTimeout(() => playSfx('end', settings), 1500);
     window.setTimeout(() => {
       finishing.current = false;
     }, 1000);
@@ -349,7 +379,9 @@ export default function Play() {
     setLastMove({ from: mv.from, to: mv.to });
     setSelected(null);
     setRedoMoves([]);
-    setCheckSquare(isCheck ? kingSquare(chess, chess.turn()) : null);
+    const after = createChess();
+    for (const san of [...moves, mv.san]) after.move(san);
+    setCheckSquare(after.isCheck() ? kingSquare(after, after.turn()) : null);
     lastMoveByAI.current = byAI;
     playSfx(
       isMate ? 'checkmate' : isCapture ? 'capture' : isPromotion ? 'promotion' : isCastle ? 'castling' : isCheck ? 'check' : 'move',
@@ -357,9 +389,7 @@ export default function Play() {
     );
 
     window.setTimeout(() => {
-      const now = createChess();
-      for (const s of [...moves, mv.san]) now.move(s);
-      const st = statusOf(now);
+      const st = statusOf(after);
       if (st.over) {
         const base: GameRecord = {
           id: current?.id ?? newId(),
@@ -370,7 +400,7 @@ export default function Play() {
           result: 'ongoing',
           winner: 'draw',
           pgn: buildPgn([...moves, mv.san], 'unknown'),
-          fen: now.fen(),
+          fen: after.fen(),
           moves: [...moves, mv.san],
           durationSec: Math.max(0, Math.round((Date.now() - startedAt) / 1000)),
           endedReason: st.reason,
@@ -412,12 +442,28 @@ export default function Play() {
     const depth = Math.min(cfg.depth, cap);
     setAiThinking(true);
     const ac = new AbortController();
+    void engine
+      .configure({
+        threads: settings.engineThreads,
+        hashMb: settings.engineHashMb,
+        skill: cfg.skill,
+      })
+      .catch(() => undefined);
     engine
       .analyze(fen, { depth, movetime: cfg.movetime, abortSignal: ac.signal })
       .then((line) => {
         if (!line?.pv?.length) {
           setAiThinking(false);
           return;
+        }
+        if (Math.random() < (cfg.blunderChance ?? 0)) {
+          const legal = chess.moves({ verbose: true });
+          const pick = legal[Math.floor(Math.random() * legal.length)];
+          if (pick) {
+            commitMove(pick.from, pick.to, pick.promotion as 'q' | 'r' | 'b' | 'n' | undefined, true);
+            setAiThinking(false);
+            return;
+          }
         }
         const mv = line.pv[0];
         if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(mv)) {
@@ -449,7 +495,7 @@ export default function Play() {
     setClockW(baseClockRef.current);
     setClockB(baseClockRef.current);
     lastMoveByAI.current = false;
-    playSfx('ui', settings);
+    playSfx('click', settings);
   }
 
   function redo() {
@@ -472,9 +518,18 @@ export default function Play() {
     playSfx('ui', settings);
   }
 
-  function newGame() {
+  function newGame(override?: {
+    bot?: BotProfile;
+    mode?: GameMode;
+    color?: 'white' | 'black' | 'random';
+    minutes?: number;
+  }) {
+    const bot = override?.bot ?? configBot;
+    const mode = override?.mode ?? configMode;
+    const color = override?.color ?? configColor;
+    const minutes = override?.minutes ?? configMinutes;
     clearCurrent();
-    const clocks = initialClocks(configMinutes * 60);
+    const clocks = initialClocks(minutes * 60);
     clocksRef.current = clocks;
     baseClockRef.current = clocks.w;
     setMoves([]);
@@ -489,16 +544,17 @@ export default function Play() {
     setClockW(clocks.w);
     setClockB(clocks.b);
     setStartedAt(Date.now());
-    setMode(configMode);
-    setDifficulty(configDifficulty);
+    setMode(mode);
+    setBotId(bot.id);
+    setDifficulty(bot.difficulty);
     setPlayerColor(
-      configMode === 'pvp'
+      mode === 'pvp'
         ? 'both'
-        : configColor === 'random'
+        : color === 'random'
           ? Math.random() < 0.5
             ? 'white'
             : 'black'
-          : configColor,
+          : color,
     );
     setShowPanel(false);
     setPaused(false);
@@ -509,7 +565,14 @@ export default function Play() {
 
   function resign() {
     finishing.current = false;
-    const winner: Winner = mode === 'ai' && playerColor === 'white' ? 'black' : 'black';
+    const winner: Winner =
+      mode === 'ai'
+        ? playerColor === 'white'
+          ? 'black'
+          : 'white'
+        : chess.turn() === 'w'
+          ? 'black'
+          : 'white';
     finishGameNow(winner, 'Resignation');
   }
 
@@ -519,14 +582,51 @@ export default function Play() {
 
   const difficultyCfg = DIFFICULTIES[difficulty];
 
+  const isAiGame = mode === 'ai';
+  const outcomeTitle = !finalRecord
+    ? ''
+    : isAiGame
+      ? finalRecord.result === 'win'
+        ? 'Victory'
+        : finalRecord.result === 'loss'
+          ? 'Defeat'
+          : 'Draw'
+      : finalRecord.winner === 'draw'
+        ? 'Draw'
+        : finalRecord.winner === 'white'
+          ? 'White wins'
+          : 'Black wins';
+  const outcomeIcon = !finalRecord
+    ? '⚖️'
+    : finalRecord.winner === 'draw'
+      ? '🤝'
+      : finalRecord.winner === 'white'
+        ? '♔'
+        : '♚';
+  const outcomeLabel = !finalRecord
+    ? ''
+    : finalRecord.winner === 'draw'
+      ? 'DRAW'
+      : finalRecord.winner === 'white'
+        ? 'WHITE WIN'
+        : 'BLACK WIN';
+
+  function formatDuration(sec: number): string {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
   return (
     <div className="page play-page">
       <header className="page-head">
         <div>
           <h1>Play</h1>
           <p className="muted">
-            {mode === 'ai' ? `Against ${DIFFICULTIES[difficulty].label}` : 'Local two-player'} ·{' '}
-            {playerColor === 'both' ? 'Split board' : `You play ${playerColor}`}
+            {mode === 'ai'
+              ? `Against ${activeBot.name} (${activeBot.eloMin}–${activeBot.eloMax}) · ${DIFFICULTIES[difficulty].label}`
+              : 'Local two-player'}{' '}
+            · {playerColor === 'both' ? 'Split board' : `You play ${playerColor}`}
           </p>
         </div>
         <div className="head-actions">
@@ -573,7 +673,7 @@ export default function Play() {
             </label>
             <label className="field">
               <span>Difficulty</span>
-              <select value={configDifficulty} onChange={(e) => setConfigDifficulty(e.target.value as Difficulty)}>
+              <select value={configDifficulty} onChange={(e) => changeDifficulty(e.target.value as Difficulty)}>
                 {DIFFICULTY_ORDER.map((d) => (
                   <option key={d} value={d}>
                     {DIFFICULTIES[d].label}
@@ -581,6 +681,21 @@ export default function Play() {
                 ))}
               </select>
             </label>
+            <div className="field field-wide">
+              <span>Opponent</span>
+              <div className="bot-summary">
+                <span className="bot-avatar small">{configBot.avatar}</span>
+                <span className="bot-summary-text">
+                  <strong>{configBot.name}</strong>
+                  <small>
+                    {configBot.eloMin}–{configBot.eloMax} · {configBot.style}
+                  </small>
+                </span>
+                <Button variant="soft" size="sm" onClick={() => setBotPickerOpen(true)}>
+                  Change
+                </Button>
+              </div>
+            </div>
             <label className="field">
               <span>Clock (minutes)</span>
               <select value={configMinutes} onChange={(e) => setConfigMinutes(Number(e.target.value))}>
@@ -595,10 +710,7 @@ export default function Play() {
           <div className="setup-actions">
             <Button
               variant="green"
-              onClick={() => {
-                setShowPanel(false);
-                newGame();
-              }}
+              onClick={() => setStartPopup(true)}
             >
               Start game
             </Button>
@@ -695,6 +807,10 @@ export default function Play() {
               <strong>{mode === 'ai' ? DIFFICULTIES[difficulty].label : '—'}</strong>
             </div>
             <div className="kv">
+              <span>Opponent</span>
+              <strong>{mode === 'ai' ? `${activeBot.name} · ${activeBot.eloMin}–${activeBot.eloMax}` : '—'}</strong>
+            </div>
+            <div className="kv">
               <span>Move</span>
               <strong>{moves.length}</strong>
             </div>
@@ -729,6 +845,16 @@ export default function Play() {
           </Card>
         </aside>
       </div>
+
+      <BotPicker
+        open={botPickerOpen}
+        onClose={() => setBotPickerOpen(false)}
+        onSelect={(bot) => {
+          newGame({ bot, mode: 'ai', color: 'white', minutes: configMinutes });
+          setBotPickerOpen(false);
+        }}
+        selectedId={configBotId}
+      />
 
       <Modal
         open={promotion !== null}
@@ -770,28 +896,119 @@ export default function Play() {
         danger
       />
 
+      <Modal
+        open={startPopup}
+        onClose={() => setStartPopup(false)}
+        title="Ready to play?"
+        description="Confirm the match details before the clock starts."
+        size="md"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setStartPopup(false)}>
+              Back
+            </Button>
+            <Button
+              variant="green"
+              onClick={() => {
+                setStartPopup(false);
+                setShowPanel(false);
+                newGame();
+              }}
+            >
+              Start game
+            </Button>
+          </>
+        }
+      >
+        <div className="start-popup">
+          <div className="start-hero">
+            <span className="start-avatar">{configMode === 'pvp' ? '👥' : configBot.avatar}</span>
+            <div>
+              <h3>{configMode === 'pvp' ? 'Local two-player game' : `Play ${configBot.name}`}</h3>
+              <p className="muted">
+                {configMode === 'pvp'
+                  ? 'Same device, take turns'
+                  : `${configBot.eloMin}–${configBot.eloMax} Elo · ${configBot.style}`}
+              </p>
+            </div>
+          </div>
+          <div className="start-grid">
+            <div>
+              <span>Opponent</span>
+              <strong>{configMode === 'pvp' ? 'Second player' : configBot.name}</strong>
+            </div>
+            <div>
+              <span>Elo</span>
+              <strong>{configMode === 'pvp' ? '—' : `${configBot.eloMin}–${configBot.eloMax}`}</strong>
+            </div>
+            <div>
+              <span>Difficulty</span>
+              <strong>{configMode === 'pvp' ? '—' : DIFFICULTIES[configDifficulty].label}</strong>
+            </div>
+            <div>
+              <span>Your colour</span>
+              <strong>{configMode === 'pvp' ? 'Both' : configColor === 'random' ? 'Random' : configColor}</strong>
+            </div>
+            <div>
+              <span>Time control</span>
+              <strong>{configMinutes} minutes</strong>
+            </div>
+            <div>
+              <span>Mode</span>
+              <strong>{configMode === 'ai' ? 'Player vs Computer' : 'Local player vs player'}</strong>
+            </div>
+          </div>
+          {current && (
+            <p className="start-warning">
+              Starting a new game discards the unfinished game ({moves.length} moves). Finished games are always saved.
+            </p>
+          )}
+        </div>
+      </Modal>
+
       {showResult && finalRecord && (
         <div className="result-overlay" role="dialog" aria-modal="true" aria-label="Game result">
-          <Card className="result-card">
-            <div className="result-icon">
-              {result?.winner === 'draw' ? '🤝' : result?.winner === 'white' ? '♔' : '♚'}
-            </div>
-            <h2>
-              {result?.winner === 'draw'
-                ? 'Draw'
-                : result?.winner === 'white'
-                  ? 'White wins'
-                  : 'Black wins'}
-            </h2>
+          <Card className={`result-card ${finalRecord.result}`}>
+            <div className="result-icon">{outcomeIcon}</div>
+            <h2>{outcomeTitle}</h2>
             <p className="muted">
-              {result?.reason} · {finalRecord.moves.length} moves · {finalRecord.durationSec}s
+              {result?.reason} · {finalRecord.moves.length} moves · {formatDuration(finalRecord.durationSec)}
             </p>
-            {mode === 'ai' && (
-              <p className="rating-change">
-                {finalRecord.ratingChange && finalRecord.ratingChange > 0 ? '+' : ''}
-                {finalRecord.ratingChange ?? 0} rating · local rating {profile.rating}
-              </p>
-            )}
+            <div className="result-opponent">
+              <span className="bot-avatar">{isAiGame ? activeBot.avatar : '👥'}</span>
+              <div>
+                <strong>{isAiGame ? activeBot.name : 'Second player'}</strong>
+                <small>
+                  {isAiGame
+                    ? `${activeBot.eloMin}–${activeBot.eloMax} Elo · ${DIFFICULTIES[difficulty].label}`
+                    : finalRecord.winner === 'draw'
+                      ? 'Even game'
+                      : `${finalRecord.winner === 'white' ? 'White' : 'Black'} wins`}
+                </small>
+              </div>
+            </div>
+            <div className="result-stats">
+              <div>
+                <span>Moves</span>
+                <strong>{finalRecord.moves.length}</strong>
+              </div>
+              <div>
+                <span>Time</span>
+                <strong>{formatDuration(finalRecord.durationSec)}</strong>
+              </div>
+              <div>
+                <span>Rating</span>
+                <strong>
+                  {isAiGame && finalRecord.ratingChange !== undefined
+                    ? `${finalRecord.ratingChange > 0 ? '+' : ''}${finalRecord.ratingChange}`
+                    : '—'}
+                </strong>
+              </div>
+              <div>
+                <span>Result</span>
+                <strong>{outcomeLabel}</strong>
+              </div>
+            </div>
             <div className="result-actions">
               <Button
                 variant="green"
@@ -810,7 +1027,10 @@ export default function Play() {
               >
                 New game
               </Button>
-              <Button variant="ghost" onClick={() => setShowResult(false)}>
+              <Button variant="ghost" onClick={() => navigate('dashboard')}>
+                Dashboard
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setShowResult(false)}>
                 View board
               </Button>
             </div>

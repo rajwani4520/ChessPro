@@ -7,7 +7,9 @@ import {
   History,
   Home,
   Lightbulb,
+  Maximize2,
   Menu,
+  Minimize2,
   Puzzle,
   Scale,
   Settings as SettingsIcon,
@@ -18,7 +20,7 @@ import {
 } from 'lucide-react';
 import type { AppScreen, Settings } from '../types';
 import { useApp } from '../core/store';
-import { playSfx, setMusic, stopMusic } from '../core/sound';
+import { playSfx, setMusic } from '../core/sound';
 
 const NAV: { screen: AppScreen; label: string; icon: typeof Home }[] = [
   { screen: 'dashboard', label: 'Dashboard', icon: Home },
@@ -39,12 +41,64 @@ import { Trophy } from 'lucide-react';
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { settings, profile, screen, navigate, updateSettings: update } = useApp();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [musicOn, setMusicOn] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const musicOn = settings.musicEnabled && !settings.mute && settings.musicVolume > 0 && settings.masterVolume > 0;
 
   useEffect(() => {
-    const on = !settings.mute && settings.musicVolume > 0 && settings.masterVolume > 0;
-    setMusicOn(on);
-  }, [settings.mute, settings.musicVolume, settings.masterVolume]);
+    const electron = (window as any).chesspro;
+    const update = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'F11') {
+        event.preventDefault();
+        void toggleFullscreen();
+      }
+      if (event.key === 'Escape') {
+        if (electron?.isFullscreen) {
+          electron.isFullscreen()
+            .then((full: boolean) => {
+              if (full) electron.exitFullscreen?.();
+            })
+            .catch(() => undefined);
+        } else if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => undefined);
+        }
+      }
+    };
+    electron?.onFullscreenChange?.((full: boolean) => setIsFullscreen(Boolean(full)));
+    document.addEventListener('fullscreenchange', update);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', update);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  async function toggleFullscreen() {
+    const electron = (window as any).chesspro;
+    if (electron?.toggleFullscreen) {
+      try {
+        await electron.toggleFullscreen();
+        const full = await electron.isFullscreen?.();
+        setIsFullscreen(Boolean(full));
+        return;
+      } catch {
+        // Fall through to the web Fullscreen API.
+      }
+    }
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      /* Fullscreen may be blocked by the host; the button still updates its state. */
+    }
+  }
+
+  useEffect(() => {
+    setMusic(settings, musicOn);
+  }, [settings, musicOn]);
 
   function patch(patch: Partial<Settings>) {
     update(patch);
@@ -52,14 +106,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }
 
   function toggleMusic() {
-    const next = musicOn || settings.mute || settings.musicVolume === 0;
-    if (next) {
-      stopMusic();
-      patch({ mute: true });
-    } else {
-      patch({ mute: false });
-      setMusic(settings, true);
-    }
+    const next = !settings.musicEnabled;
+    patch(
+      next
+        ? { musicEnabled: true, musicVolume: settings.musicVolume > 0 ? settings.musicVolume : 40 }
+        : { musicEnabled: false },
+    );
   }
 
   const activeItem = NAV.find((n) => n.screen === screen)?.screen ?? 'dashboard';
@@ -94,6 +146,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        <button className="nav-item" onClick={toggleFullscreen}>
+          {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+          <span>{isFullscreen ? 'Exit full screen' : 'Full screen'}</span>
+        </button>
         <div className="sidebar-card">
           <div className="sidebar-rating">
             <span>Local rating</span>
@@ -105,9 +161,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="sidebar-foot">
-          <span>ChessPro 1.0</span>
+          <span>ChessPro 1.2</span>
           <button onClick={() => navigate('about')}>About</button>
         </div>
+        <span className="footer-credit">ChessPro – Created by RW GAMER</span>
       </aside>
 
       <div className="app-main">
@@ -123,6 +180,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="rating-pill">
                 <Star size={14} /> {profile.rating}
               </span>
+              <button
+                className="icon-btn"
+                aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+                onClick={toggleFullscreen}
+              >
+                {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+              </button>
               <button
                 className="icon-btn"
                 aria-label={musicOn ? 'Mute music' : 'Enable music'}
@@ -150,6 +214,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <span className="rating-pill">
                 <Star size={14} /> {profile.rating}
               </span>
+              <button
+                className="icon-btn"
+                aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+                onClick={toggleFullscreen}
+              >
+                {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+              </button>
               <button
                 className="icon-btn"
                 aria-label={musicOn ? 'Mute music' : 'Enable music'}

@@ -6,7 +6,7 @@
  * `dist` folder from a loopback-only static server started by this process. There is
  * no dev server, no external network request and no separately installed web server.
  */
-const { app, BrowserWindow, Menu, shell, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -56,6 +56,27 @@ function initLogging() {
     log('Could not initialize the log file', err);
   }
 }
+
+function toggleFullscreen() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.setFullScreen(!mainWindow.isFullScreen());
+  log(`Fullscreen ${mainWindow.isFullScreen() ? 'enabled' : 'disabled'}`);
+  mainWindow.webContents.send('fullscreen-change', mainWindow.isFullScreen());
+}
+
+ipcMain.handle('fullscreen:toggle', () => {
+  toggleFullscreen();
+  return mainWindow?.isFullScreen() ?? false;
+});
+
+ipcMain.handle('fullscreen:exit', () => {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
+    mainWindow.setFullScreen(false);
+  }
+  return false;
+});
+
+ipcMain.handle('fullscreen:is', () => mainWindow?.isFullScreen() ?? false);
 
 function startStaticServer() {
   if (!fs.existsSync(path.join(DIST_ROOT, 'index.html'))) {
@@ -182,6 +203,7 @@ async function boot() {
         label: 'View',
         submenu: [
           { role: 'reload' },
+          { label: 'Full Screen', accelerator: 'F11', click: () => toggleFullscreen() },
           { role: 'toggleDevTools' },
           { type: 'separator' },
           { role: 'zoomIn' },
@@ -197,7 +219,7 @@ async function boot() {
             click: () =>
               dialog.showMessageBox(mainWindow, {
                 title: 'ChessPro',
-                message: 'ChessPro 1.0 — offline-first chess for Windows and Android.',
+                message: 'ChessPro 1.1 — offline-first chess for Windows and Android.',
                 detail: 'Built with React, TypeScript, Vite and Stockfish 19.',
               }),
           },

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, RotateCcw, Save, ShieldCheck, Upload } from 'lucide-react';
+import { Download, RotateCcw, Save, ShieldCheck, Upload, HardDrive } from 'lucide-react';
 import type { Difficulty, Settings as SettingsType } from '../types';
 import { useApp } from '../core/store';
 import { DEFAULT_SETTINGS, PERFORMANCE_PRESETS } from '../core/settings';
@@ -7,6 +7,7 @@ import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/engine';
 import { Button, Card, Toggle, Slider, Select, Badge } from '../components/UI';
 import { ConfirmDialog } from '../components/Modal';
 import { playSfx } from '../core/sound';
+import { clearCache, storageInfo } from '../core/storage';
 
 const THEMES = [
   { value: 'dark', label: 'Dark' },
@@ -27,6 +28,27 @@ const PIECES = [
   { value: 'neo', label: 'Neo' },
 ];
 
+const SOUND_PRESETS: { name: string; label: string }[] = [
+  { name: 'move', label: 'Move' },
+  { name: 'capture', label: 'Capture' },
+  { name: 'check', label: 'Check' },
+  { name: 'checkmate', label: 'Checkmate' },
+  { name: 'castling', label: 'Castling' },
+  { name: 'promotion', label: 'Promotion' },
+  { name: 'start', label: 'Game start' },
+  { name: 'end', label: 'Game end' },
+  { name: 'victory', label: 'Victory' },
+  { name: 'draw', label: 'Draw' },
+  { name: 'click', label: 'Click' },
+  { name: 'navigation', label: 'Navigation' },
+  { name: 'ui', label: 'UI tick' },
+  { name: 'puzzle-success', label: 'Puzzle success' },
+  { name: 'puzzle-failure', label: 'Puzzle failure' },
+  { name: 'puzzle-complete', label: 'Puzzle complete' },
+  { name: 'notification', label: 'Notification' },
+  { name: 'achievement', label: 'Achievement' },
+];
+
 export default function Settings() {
   const {
     settings,
@@ -38,13 +60,19 @@ export default function Settings() {
   } = useApp();
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [sfxOn, setSfxOn] = useState(settings.sfxVolume > 0);
+  const lastSfx = useRef(settings.sfxVolume > 0 ? settings.sfxVolume : 70);
+  const data = storageInfo();
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--ui-scale', String(settings.interfaceScale));
   }, [settings.interfaceScale]);
 
-  const sfx = (name: string) => playSfx(name as 'move', settings);
+  function setSfxEnabled(on: boolean) {
+    setSfxOn(on);
+    updateSettings({ sfxVolume: on ? lastSfx.current || 70 : 0 });
+  }
 
   async function onImportFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -215,40 +243,54 @@ export default function Settings() {
       <section className="settings-section">
         <h2>Audio</h2>
         <Card>
+          <Toggle
+            label="Sound effects"
+            description="Turn game and UI sounds on or off independently from music."
+            checked={sfxOn}
+            onChange={setSfxEnabled}
+          />
           <Slider
             label="Master volume"
             value={settings.masterVolume}
             onChange={(v) => updateSettings({ masterVolume: v })}
           />
           <Slider
-            label="Sound effects"
+            label="Sound effects volume"
             value={settings.sfxVolume}
-            onChange={(v) => updateSettings({ sfxVolume: v })}
+            onChange={(v) => {
+              lastSfx.current = v;
+              setSfxOn(v > 0);
+              updateSettings({ sfxVolume: v });
+            }}
           />
           <Slider
-            label="Music"
+            label="Music volume"
             value={settings.musicVolume}
             onChange={(v) => updateSettings({ musicVolume: v })}
           />
           <Toggle
+            label="Music"
+            description="Play or stop the ambient track independently from sound effects."
+            checked={settings.musicEnabled}
+            onChange={(v) => updateSettings({ musicEnabled: v })}
+          />
+          <Toggle
             label="Mute all audio"
+            description="Silences effects and music together."
             checked={settings.mute}
             onChange={(v) => updateSettings({ mute: v })}
           />
           <div className="row">
-            <Button variant="soft" size="sm" onClick={() => sfx('move')}>
-              Move sound
-            </Button>
-            <Button variant="soft" size="sm" onClick={() => sfx('capture')}>
-              Capture sound
-            </Button>
-            <Button variant="soft" size="sm" onClick={() => sfx('check')}>
-              Check sound
-            </Button>
-            <Button variant="soft" size="sm" onClick={() => sfx('victory')}>
-              Victory sound
-            </Button>
+            {SOUND_PRESETS.map((preset) => (
+              <Button key={preset.name} variant="soft" size="sm" onClick={() => playSfx(preset.name, settings)}>
+                {preset.label}
+              </Button>
+            ))}
           </div>
+          <p className="muted small">
+            All sound files are generated locally and shipped with the app — no network or licence lookup is
+            needed. Preview any sound to check the current mix.
+          </p>
         </Card>
       </section>
 
@@ -259,6 +301,35 @@ export default function Settings() {
             All games, ratings, reviews and settings are stored in this device’s local storage. There is no account,
             analytics or network request for core features.
           </p>
+          <div className="storage-note">
+            <HardDrive size={18} />
+            <span className="small">
+              {data.mode} · {data.profileGames} games · {data.history} history entries · {data.reviews} reviews ·{' '}
+              {data.puzzlesSolved} puzzles solved · current game: {data.current ? 'yes' : 'no'}
+            </span>
+          </div>
+          <div className="row" style={{ marginTop: '0.6rem' }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                clearCache();
+                setMessage('Local cache cleared. Your games and progress were not touched.');
+              }}
+            >
+              Clear cache
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                updateSettings({ onboardingCompleted: false });
+                setMessage('Welcome screen will be shown again.');
+              }}
+            >
+              Replay welcome
+            </Button>
+          </div>
           <div className="row">
             <Button
               variant="soft"

@@ -168,13 +168,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const recordPuzzle = useCallback(
     (id: string, category: string, solved: boolean) => {
       const already = puzzles.solvedIds.includes(id);
-      if (already && solved) return;
+      if (solved && already) return;
+      if (!solved && already) return;
       const streak = solved ? puzzles.streak + 1 : 0;
       const byCategory = {
         ...puzzles.byCategory,
         [category]: {
           attempted: (puzzles.byCategory[category]?.attempted ?? 0) + 1,
-          solved: (puzzles.byCategory[category]?.solved ?? 0) + (solved ? 1 : 0),
+          solved: (puzzles.byCategory[category]?.solved ?? 0) + (solved && !already ? 1 : 0),
         },
       };
       setPuzzles((prev) => ({

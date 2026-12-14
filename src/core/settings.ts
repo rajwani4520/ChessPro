@@ -19,10 +19,13 @@ export const DEFAULT_SETTINGS: Settings = {
   masterVolume: 80,
   sfxVolume: 70,
   musicVolume: 20,
+  musicEnabled: true,
   mute: false,
   performanceProfile: 'balanced',
   showCheckIndicator: true,
   confirmReset: true,
+  onboardingCompleted: false,
+  onboardingDifficulty: 'easy',
 };
 
 const KEY = 'chesspro.settings.v1';

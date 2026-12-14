@@ -1,0 +1,46 @@
+{
+  "report": {
+    "total": 0,
+    "byCategory": {
+      "mate-1": 0,
+      "mate-2": 0,
+      "mate-3": 0,
+      "forks": 0,
+      "pins": 0,
+      "skewers": 0,
+      "discovered": 0,
+      "double-attacks": 0,
+      "deflection": 0,
+      "attraction": 0,
+      "back-rank": 0,
+      "endgame": 0
+    },
+    "byLevel": {
+      "beginner": 0,
+      "easy": 0,
+      "intermediate": 0,
+      "advanced": 0,
+      "expert": 0,
+      "master": 0
+    },
+    "uniqueFens": 0,
+    "uniqueBoards": 0,
+    "errors": [],
+    "elapsedMs": 120792,
+    "scanned": 103
+  },
+  "targets": {
+    "mate-1": 8,
+    "mate-2": 7,
+    "mate-3": 6,
+    "forks": 8,
+    "pins": 6,
+    "skewers": 6,
+    "discovered": 6,
+    "double-attacks": 7,
+    "deflection": 6,
+    "attraction": 5,
+    "back-rank": 6,
+    "endgame": 7
+  }
+}

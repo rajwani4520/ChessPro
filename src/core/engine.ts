@@ -12,15 +12,16 @@ export type DifficultySettings = {
   depth: number;
   movetime: number;
   label: string;
+  blunderChance?: number;
 };
 
 export const DIFFICULTIES: Record<string, DifficultySettings> = {
-  'very-easy': { skill: 0, depth: 1, movetime: 120, label: 'Very Easy' },
-  easy: { skill: 3, depth: 2, movetime: 250, label: 'Easy' },
-  casual: { skill: 6, depth: 4, movetime: 450, label: 'Casual' },
-  medium: { skill: 9, depth: 7, movetime: 800, label: 'Medium' },
-  advanced: { skill: 13, depth: 10, movetime: 1400, label: 'Advanced' },
-  expert: { skill: 17, depth: 14, movetime: 2200, label: 'Expert' },
+  'very-easy': { skill: 0, depth: 1, movetime: 100, label: 'Very Easy', blunderChance: 0.35 },
+  easy: { skill: 4, depth: 2, movetime: 250, label: 'Easy', blunderChance: 0.12 },
+  casual: { skill: 8, depth: 4, movetime: 450, label: 'Casual', blunderChance: 0.05 },
+  medium: { skill: 12, depth: 7, movetime: 800, label: 'Medium' },
+  advanced: { skill: 15, depth: 10, movetime: 1400, label: 'Advanced' },
+  expert: { skill: 18, depth: 14, movetime: 2200, label: 'Expert' },
   master: { skill: 20, depth: 22, movetime: 3500, label: 'Master' },
 };
 
@@ -149,10 +150,13 @@ export class ChessEngine {
     if (!this.ready) throw new Error('Engine is not ready');
   }
 
-  async configure(opts: { threads?: number; hashMb?: number }): Promise<void> {
+  async configure(opts: { threads?: number; hashMb?: number; skill?: number }): Promise<void> {
     await this.ensureReady();
     this.post('setoption name Hash value ' + (opts.hashMb ?? 128));
     this.post(`setoption name Threads value ${opts.threads ?? 2}`);
+    if (typeof opts.skill === 'number') {
+      this.post(`setoption name Skill Level value ${Math.max(0, Math.min(20, Math.round(opts.skill)))}`);
+    }
     await new Promise<void>((resolve) => {
       this.readyResolvers.add(resolve);
       this.post('isready');
