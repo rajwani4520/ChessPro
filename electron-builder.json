@@ -1,0 +1,39 @@
+{
+  "appId": "com.chesspro.app",
+  "productName": "ChessPro",
+  "copyright": "Copyright (C) 2026 ChessPro Contributors",
+  "directories": {
+    "output": "release2"
+  },
+  "files": [
+    "**/*",
+    "!node_modules/**",
+    "!android/**",
+    "!scripts/**",
+    "!tests/**",
+    "!docs/**",
+    "!release/**",
+    "!release2/**",
+    "!.tmp/**",
+    "!**/*.map"
+  ],
+  "win": {
+    "target": [
+      { "target": "nsis", "arch": ["x64"] },
+      { "target": "portable", "arch": ["x64"] }
+    ],
+    "icon": "build/icon.ico"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "ChessPro",
+    "uninstallDisplayName": "ChessPro",
+    "artifactName": "ChessPro Setup ${version}.exe"
+  },
+  "portable": {
+    "artifactName": "ChessPro Portable ${version}.exe"
+  }
+}

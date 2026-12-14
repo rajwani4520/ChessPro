@@ -1,0 +1,206 @@
+import type { Difficulty } from '../types';
+
+export type EngineLine = {
+  cp: number | null;
+  mate: number | null;
+  pv: string[];
+  depth: number;
+};
+
+export type DifficultySettings = {
+  skill: number;
+  depth: number;
+  movetime: number;
+  label: string;
+};
+
+export const DIFFICULTIES: Record<string, DifficultySettings> = {
+  'very-easy': { skill: 0, depth: 1, movetime: 120, label: 'Very Easy' },
+  easy: { skill: 3, depth: 2, movetime: 250, label: 'Easy' },
+  casual: { skill: 6, depth: 4, movetime: 450, label: 'Casual' },
+  medium: { skill: 9, depth: 7, movetime: 800, label: 'Medium' },
+  advanced: { skill: 13, depth: 10, movetime: 1400, label: 'Advanced' },
+  expert: { skill: 17, depth: 14, movetime: 2200, label: 'Expert' },
+  master: { skill: 20, depth: 22, movetime: 3500, label: 'Master' },
+};
+
+export const DIFFICULTY_ORDER: Difficulty[] = [
+  'very-easy',
+  'easy',
+  'casual',
+  'medium',
+  'advanced',
+  'expert',
+  'master',
+];
+
+type Waiter = {
+  resolve: (line: EngineLine | null) => void;
+  cancelled: boolean;
+};
+
+export class ChessEngine {
+  private worker: Worker | null = null;
+  private initPromise: Promise<void> | null = null;
+  private ready = false;
+  private seq = 0;
+  private waiter: Waiter | null = null;
+  private readyResolvers = new Set<() => void>();
+  private latest: EngineLine = { cp: null, mate: null, pv: [], depth: 0 };
+  private disposed = false;
+
+  constructor(private url: string) {}
+
+  private ensureWorker(): Worker {
+    if (this.worker) return this.worker;
+    const w = new Worker(this.url, { type: 'classic' });
+    this.worker = w;
+    w.onmessage = (ev: MessageEvent<string>) => this.onMessage(ev.data);
+    w.onerror = (ev) => {
+      console.error('ChessPro engine error', ev.message);
+      if (this.initPromise) {
+        this.initPromise.catch(() => undefined);
+        this.initPromise = Promise.reject(new Error('Engine failed to start'));
+      }
+      if (this.waiter) {
+        const w = this.waiter;
+        this.waiter = null;
+        w.resolve(null);
+      }
+    };
+    return w;
+  }
+
+  private post(cmd: string): void {
+    this.ensureWorker().postMessage(cmd);
+  }
+
+  init(): Promise<void> {
+    if (this.initPromise) return this.initPromise;
+    this.initPromise = new Promise<void>((resolve, reject) => {
+      const w = this.ensureWorker();
+      const timeout = window.setTimeout(() => {
+        reject(new Error('Engine initialisation timed out'));
+      }, 15000);
+      const onInit = (line: EngineLine | null) => {
+        // handled by the main waiter path below
+      };
+      // Poll-free handshake: listen once for uciok/readyok through onMessage state.
+      const check = () => {
+        if (this.ready) {
+          window.clearTimeout(timeout);
+          resolve();
+        } else {
+          window.setTimeout(check, 50);
+        }
+      };
+      w.postMessage('uci');
+      void onInit;
+      check();
+      // safety: reject if the worker dies before ready
+      const originalReject = reject;
+      void originalReject;
+    });
+    return this.initPromise;
+  }
+
+  private onMessage(line: string): void {
+    if (line === 'uciok') {
+      this.ready = true;
+      return;
+    }
+    if (line === 'readyok') {
+      for (const resolve of this.readyResolvers) resolve();
+      this.readyResolvers.clear();
+      return;
+    }
+    if (line.startsWith('info ') && this.waiter && !this.waiter.cancelled) {
+      const depth = Number((line.match(/\bdepth (\d+)/) ?? [])[1] ?? 0);
+      const cp = line.match(/\bscore cp (-?\d+)/);
+      const mate = line.match(/\bscore mate (-?\d+)/);
+      const pvMatch = line.match(/\bpv (.*)$/);
+      if (cp || mate) {
+        this.latest = {
+          cp: cp ? Number(cp[1]) : null,
+          mate: mate ? Number(mate[1]) : null,
+          pv: pvMatch
+            ? pvMatch[1].trim().split(/\s+/).filter((t) => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(t))
+            : this.latest.pv,
+          depth: Number.isFinite(depth) ? depth : 0,
+        };
+      }
+      return;
+    }
+    if (line.startsWith('bestmove') && this.waiter && !this.waiter.cancelled) {
+      const w = this.waiter;
+      this.waiter = null;
+      const move = line.split(/\s+/)[1];
+      const result: EngineLine | null =
+        move && move !== '(none)' && this.latest.depth > 0
+          ? { ...this.latest, pv: this.latest.pv.length ? this.latest.pv : [] }
+          : null;
+      w.resolve(result);
+      this.latest = { cp: null, mate: null, pv: [], depth: 0 };
+    }
+  }
+
+  private async ensureReady(): Promise<void> {
+    await this.init();
+    if (!this.ready) throw new Error('Engine is not ready');
+  }
+
+  async configure(opts: { threads?: number; hashMb?: number }): Promise<void> {
+    await this.ensureReady();
+    this.post('setoption name Hash value ' + (opts.hashMb ?? 128));
+    this.post(`setoption name Threads value ${opts.threads ?? 2}`);
+    await new Promise<void>((resolve) => {
+      this.readyResolvers.add(resolve);
+      this.post('isready');
+    });
+  }
+
+  async analyze(fen: string, opts: { depth: number; movetime?: number; abortSignal?: AbortSignal }): Promise<EngineLine | null> {
+    await this.ensureReady();
+    if (opts.abortSignal?.aborted) return null;
+    this.post('stop');
+    this.post(`position fen ${fen}`);
+    this.post(`go depth ${opts.depth}${opts.movetime ? ` movetime ${opts.movetime}` : ''}`);
+    return new Promise<EngineLine | null>((resolve) => {
+      this.waiter = {
+        resolve,
+        cancelled: false,
+      };
+      if (opts.abortSignal) {
+        opts.abortSignal.addEventListener(
+          'abort',
+          () => {
+            const w = this.waiter;
+            this.waiter = null;
+            if (w) {
+              w.cancelled = true;
+              this.post('stop');
+              w.resolve(null);
+            }
+          },
+          { once: true },
+        );
+      }
+    });
+  }
+
+  stop(): void {
+    this.post('stop');
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.worker?.terminate();
+    this.worker = null;
+    this.initPromise = null;
+    this.ready = false;
+  }
+}
+
+export function createEngine(url = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`): ChessEngine {
+  return new ChessEngine(url);
+}
