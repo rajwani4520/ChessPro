@@ -54,3 +54,12 @@ All work is in `D:\ChessPro-New`. The old ChessPro project was removed earlier a
 - Documentation: README, BUILD_INSTRUCTIONS, TEST_REPORT, SECURITY, THIRD_PARTY_LICENSES, DEPENDENCIES, COPYRIGHT, CHANGELOG, CONTRIBUTING, PROGRESS_LOG, LICENSE (GPL-3.0), .gitignore.
 - Final artifacts in `release/` with SHA-256SUMS.
 - Remaining before public release: Windows/Android install and gameplay tests, target-hardware performance measurements, code signing, optional GitHub repository/release (requires explicit user approval; no publishing performed).
+
+## Milestone 10 — packaged Electron startup fix
+
+- Root cause: `electron/main.cjs` is CommonJS, but `createWindow()` contained top-level `await startStaticServer()` at line 89. Electron could not parse/load the main process and showed `SyntaxError: await is only valid in async functions and the top level bodies of modules`.
+- Fix: made `createWindow()` async; `boot()` awaits `app.whenReady()`, starts/verifies the loopback static server, then creates and loads the BrowserWindow. Added startup/page-load/close logging to `%APPDATA%\chesspro\chesspro-main.log`, failure dialogs, a runtime server error handler, and a timed `before-quit` server shutdown. No dev server or `localhost:3001`.
+- Rebuilt typecheck/tests/build and produced a new NSIS installer and portable EXE. Installed the new installer into a clean location (`C:\Users\hp\ChessPro-Test2`), launched it, and verified from the log: boot → random `127.0.0.1:50290` → `resources\app.asar\dist` → page loaded; window title `ChessPro`; clean close with no process left. The portable build was launched and closed cleanly on port `49784`.
+- Also corrected the Puzzles screen header to report the actual loaded puzzle count instead of an unsupported six-level/nine-category claim.
+- New hashes: Setup `c4b915818d0cc9886ba718058f6bf4825c0c0e9182e1051a9994a1db91f56ff0`; Portable `2cccc1628e4c3dbd5d911ef2fb60b5114c802e3e3dd49c566d6a00550111442e`; APK `009d3e56a08cc65035d7771733f4802b7a4aa29dba61a27816e6f613a650241b` (unchanged, still signed).
+- Android: no shared game/engine/storage logic changed; the APK was not rebuilt per the no-unnecessary-rebuild instruction. The APK signature and checksum remain valid.

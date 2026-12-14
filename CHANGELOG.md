@@ -25,6 +25,8 @@ All notable changes to ChessPro are documented here. The format follows Keep a C
 - Resignation no longer blocked by a duplicate finishing guard; completed games are saved and current games cleared.
 - Board destination clicks now move instead of re-selecting the square; promotion clicks are handled in puzzles.
 - Review PV no longer mixes UCI coordinates after the first move.
+- Packaged Electron startup no longer fails with `await is only valid in async functions...`: `createWindow()` is async, the static server starts and is verified before the BrowserWindow is created/loaded, startup failures show a dialog and quit, and shutdown closes the server cleanly.
+- Puzzles screen now reports the actual loaded puzzle count instead of an unsupported level/category claim.
 
 ### Packaging
 

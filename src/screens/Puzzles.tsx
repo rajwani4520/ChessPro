@@ -125,7 +125,8 @@ export default function Puzzles() {
           <div>
             <h1>Puzzles</h1>
             <p className="muted">
-              {progress.solved} solved · {progress.attempted} attempts · six levels, nine tactics categories
+              {pool.length ? `${pool.length} verified puzzles` : 'Loading puzzles'} · {progress.solved} solved ·{' '}
+              {progress.attempted} attempts
             </p>
           </div>
           <Button variant="soft" onClick={() => navigate('lessons')}>

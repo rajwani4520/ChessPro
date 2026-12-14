@@ -30,15 +30,34 @@ Legend: PASS = verified with the stated evidence; FAIL = a defect was found and 
 
 | Area | Method | Result | Evidence |
 |---|---|---|---|
-| Windows NSIS + portable packaging | `npm run pack:win` | PASS | `release2/ChessPro Setup 1.0.0.exe` (~125 MB) and portable (~112 MB), unsigned |
-| Packaged app contents | asar inspection | PASS | `dist/`, Electron main/preload, engine and assets present; app.asar ~7 MB plus runtime |
+| Windows NSIS + portable packaging | `electron-builder` CLI (exit 0) | PASS | `release2/ChessPro Setup 1.0.0.exe` (125,255,417 B) and portable (112,435,440 B), unsigned |
+| Packaged app contents | asar inspection | PASS | `dist/assets/index-Dmu9-2c9.js`, `electron/main.cjs`, engine and assets present |
+| Electron packaged startup (installed) | Silent install to clean `C:\Users\hp\ChessPro-Test2`; launch; inspect `%APPDATA%\chesspro\chesspro-main.log`; close | PASS | Boot → server on random `127.0.0.1:50290` → app.asar dist → page loaded; window title ChessPro; no localhost:3001; clean close, no process left |
+| Windows portable launch/close | Run `release2/ChessPro Portable 1.0.0.exe`; inspect log; close | PASS | Random `127.0.0.1:49784`; page loaded; clean close; no process left |
 | Android Gradle release build | `./gradlew assembleRelease` (JDK 21) | PASS | BUILD SUCCESSFUL, release APK produced |
 | APK alignment/signing/verification | zipalign + apksigner sign/verify | PASS | APK ~3.9 MB, signed, verification succeeded |
-| Windows installer installation/launch | Install on Windows | NOT TESTED | No Windows installation/test run in this environment |
-| Windows portable launch | Run portable EXE | NOT TESTED | Not executed |
-| Android installation on device/emulator | Install APK, launch, play | NOT TESTED | No device/emulator available; signature/build verified instead |
+| Android installation on device/emulator | Install APK, launch, play | NOT TESTED | No device/emulator available; APK signature/build verified instead |
 | Android touch/gameplay on device | Manual device test | NOT TESTED | Not executed |
 | Offline airplane-mode full app | Disconnect network and exercise core flows | NOT TESTED | Core architecture is local, but the airplane-mode run was not performed |
+
+## Packaged Electron startup verification
+
+Root cause: `electron/main.cjs` is CommonJS, but `createWindow()` contained a top-level `await startStaticServer()` at line 89. Top-level `await` is invalid in CommonJS, so Electron could not load the main process and showed `SyntaxError: await is only valid in async functions and the top level bodies of modules`.
+
+Exact fix: made `createWindow()` asynchronous and moved server startup before window creation. `boot()` now awaits `app.whenReady()`, calls `createWindow()` (which starts/verifies the loopback server, then creates and loads the BrowserWindow), and only then installs the menu. Startup, page-load and close events are logged to `%APPDATA%\chesspro\chesspro-main.log`; failures show a dialog and quit; `before-quit` closes the server with a timeout. No development server or `localhost:3001` is used.
+
+Evidence from the newly installed build (`C:\Users\hp\ChessPro-Test2`, not an old EXE):
+
+```text
+Boot started (platform=win32, arch=x64)
+Static server ready at http://127.0.0.1:50290/; serving C:\Users\hp\ChessPro-Test2\resources\app.asar\dist
+Application boot complete
+Page loaded: http://127.0.0.1:50290/
+```
+
+The installed window had title `ChessPro`; the process ran and closed cleanly, with `Window close requested → Window closed → Quit requested → Static server closed` in the log and no `ChessPro` process remaining. The portable build was launched from `release2` and verified the same way on port `49784`, then closed cleanly. The asar contains `dist/assets/index-Dmu9-2c9.js` and `electron/main.cjs`, confirming the fixed main process is packaged. No `localhost:3001` dependency exists in the log or startup path.
+
+Android: the fix is Electron-only (`electron/main.cjs`) plus a non-functional puzzle-count label in `src/screens/Puzzles.tsx`; no game, engine, storage or puzzle-logic changes. The existing signed APK was not rebuilt, per the instruction to avoid unnecessary Android changes.
 
 ## Performance and resource measurements
 
@@ -46,7 +65,7 @@ Legend: PASS = verified with the stated evidence; FAIL = a defect was found and 
 |---|---|
 | Startup/idle RAM/CPU on Intel i7-10810U/16 GB | NOT TESTED |
 | Mid-range Android memory/CPU/battery | NOT TESTED |
-| APK size / installer size | Measured: APK ~3.9 MB; NSIS ~125 MB; portable ~112 MB (Electron runtime dominates) |
+| APK size / installer size | Measured: APK ~3.9 MB; NSIS ~120 MB (125,255,417 B); portable ~107 MB (112,435,440 B) (Electron runtime dominates) |
 | Engine responsiveness | Standalone depth-8 search returned `bestmove e2e4`; in-app engine replied to e4 with e6. No formal latency benchmark |
 | Chessboard frame smoothness | NOT TESTED |
 | Battery-conscious behaviour | NOT TESTED |
@@ -73,10 +92,11 @@ No performance figures were invented. Adaptive profiles (Battery Saver/Balanced/
 - Board destination click logic selected the clicked square instead of moving; fixed, including promotion handling.
 - Puzzle promotion clicks had no promotion handler; added promotion inference from the solution.
 - Review PV showed UCI coordinates after the first move; fixed with sequential SAN conversion.
+- Packaged Electron startup failed with `await is only valid in async functions...` because `createWindow()` had top-level `await` in CommonJS; made it async and started the static server before creating/loading the BrowserWindow, with startup logging and clean shutdown.
 
 ## Not performed / pending acceptance criteria
 
-- Windows and Android installation/on-device gameplay tests.
+- Android installation/on-device gameplay tests.
 - Target-hardware performance and battery measurements.
 - GitHub repository creation, push, release publication and binary attachment (requires explicit user approval).
 - Public code signing and store-style release signing.

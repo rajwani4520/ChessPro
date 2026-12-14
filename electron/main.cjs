@@ -11,6 +11,8 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const DIST_ROOT = path.join(__dirname, '..', 'dist');
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -32,16 +34,41 @@ const MIME = {
 
 let staticServer = null;
 let mainWindow = null;
+let isQuitting = false;
+let logPath = null;
+
+function log(message, err) {
+  const line = `${new Date().toISOString()} [main] ${message}${err ? ` :: ${err.stack || err}` : ''}`;
+  console.log(line);
+  if (logPath) {
+    try {
+      fs.appendFileSync(logPath, `${line}\n`);
+    } catch {
+      // Logging must never take the application down.
+    }
+  }
+}
+
+function initLogging() {
+  try {
+    logPath = path.join(app.getPath('userData'), 'chesspro-main.log');
+  } catch (err) {
+    log('Could not initialize the log file', err);
+  }
+}
 
 function startStaticServer() {
-  const root = path.join(__dirname, '..', 'dist');
+  if (!fs.existsSync(path.join(DIST_ROOT, 'index.html'))) {
+    return Promise.reject(new Error(`Missing application shell: ${path.join(DIST_ROOT, 'index.html')}`));
+  }
+
   staticServer = http.createServer((req, res) => {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       let pathname = decodeURIComponent(url.pathname);
       if (pathname === '/') pathname = '/index.html';
-      const file = path.resolve(root, '.' + pathname);
-      if (!file.startsWith(path.resolve(root))) {
+      const file = path.resolve(DIST_ROOT, '.' + pathname);
+      if (!file.startsWith(path.resolve(DIST_ROOT))) {
         res.writeHead(403, { 'Content-Type': 'text/plain' });
         res.end('Forbidden');
         return;
@@ -57,20 +84,47 @@ function startStaticServer() {
         'X-Content-Type-Options': 'nosniff',
       });
       fs.createReadStream(file).pipe(res);
-    } catch {
-      res.writeHead(500, { 'Content-Type': 'text/plain' });
-      res.end('Internal server error');
+    } catch (err) {
+      log('Static request failed', err);
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'text/plain' });
+        res.end('Internal server error');
+      } else {
+        res.destroy();
+      }
     }
   });
+
   return new Promise((resolve, reject) => {
-    staticServer.once('error', reject);
-    staticServer.listen(0, '127.0.0.1', () => resolve(staticServer.address().port));
+    const onListening = () => {
+      staticServer.removeListener('error', onError);
+      const port = staticServer.address().port;
+      // Handle runtime server failures without crashing the whole process silently.
+      staticServer.on('error', (err) => {
+        log('Static server runtime error', err);
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.destroy();
+        app.quit();
+      });
+      resolve(port);
+    };
+    const onError = (err) => {
+      staticServer.removeListener('listening', onListening);
+      reject(err);
+    };
+
+    staticServer.once('listening', onListening);
+    staticServer.once('error', onError);
+    staticServer.listen(0, '127.0.0.1');
   });
 }
 
-function createWindow() {
+async function createWindow() {
+  // Start and verify the static server before creating or loading the window.
+  const port = await startStaticServer();
+  const url = `http://127.0.0.1:${port}/`;
+
   const icon = path.join(__dirname, '..', 'build', 'icon.png');
-  mainWindow = new BrowserWindow({
+  const win = new BrowserWindow({
     width: 1280,
     height: 860,
     minWidth: 960,
@@ -86,34 +140,82 @@ function createWindow() {
     },
   });
 
-  const port = await startStaticServer();
-  const url = `http://127.0.0.1:${port}/`;
-  mainWindow.loadURL(url).catch((err) => {
-    dialog.showErrorBox('ChessPro could not start', String(err));
+  mainWindow = win;
+  log(`Static server ready at ${url}; serving ${DIST_ROOT}`);
+
+  win.loadURL(url).catch((err) => {
+    log('Failed to load the application URL', err);
+    dialog.showErrorBox('ChessPro could not start', `Could not load ${url}\n\n${err.message || err}`);
   });
 
-  mainWindow.on('close', (event) => {
-    if (app.isQuitting) return;
+  win.webContents.on('did-finish-load', () => log(`Page loaded: ${win.getURL()}`));
+  win.webContents.on('did-fail-load', (_event, code, description, loadedUrl) => {
+    log(`Page load failed: ${code} ${description} (${loadedUrl})`);
   });
-  mainWindow.on('closed', () => {
-    mainWindow = null;
+  win.on('ready-to-show', () => {
+    if (!win.isDestroyed()) win.show();
   });
+
+  win.on('close', () => {
+    if (isQuitting) return;
+    log('Window close requested');
+  });
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+    log('Window closed');
+  });
+
+  return win;
 }
 
 async function boot() {
   await app.whenReady();
-  await createWindow();
+  initLogging();
+  log(`Boot started (platform=${process.platform}, arch=${process.arch})`);
 
-  const template = [
-    { label: 'File', submenu: [{ role: 'quit' }] },
-    { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }] },
-    { label: 'Help', submenu: [{ label: 'About ChessPro', click: () => dialog.showMessageBox(mainWindow, { title: 'ChessPro', message: 'ChessPro 1.0 — offline-first chess for Windows and Android.', detail: 'Built with React, TypeScript, Vite and Stockfish 19.' }) }] },
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  try {
+    await createWindow();
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+    const template = [
+      { label: 'File', submenu: [{ role: 'quit' }] },
+      {
+        label: 'View',
+        submenu: [
+          { role: 'reload' },
+          { role: 'toggleDevTools' },
+          { type: 'separator' },
+          { role: 'zoomIn' },
+          { role: 'zoomOut' },
+          { role: 'resetZoom' },
+        ],
+      },
+      {
+        label: 'Help',
+        submenu: [
+          {
+            label: 'About ChessPro',
+            click: () =>
+              dialog.showMessageBox(mainWindow, {
+                title: 'ChessPro',
+                message: 'ChessPro 1.0 — offline-first chess for Windows and Android.',
+                detail: 'Built with React, TypeScript, Vite and Stockfish 19.',
+              }),
+          },
+        ],
+      },
+    ];
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow().catch((err) => log('Failed to recreate window', err));
+    });
+
+    log('Application boot complete');
+  } catch (err) {
+    log('Startup failed', err);
+    dialog.showErrorBox('ChessPro could not start', String(err?.stack || err));
+    app.quit();
+  }
 }
 
 app.on('window-all-closed', () => {
@@ -121,14 +223,26 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
-  app.isQuitting = true;
-  if (staticServer) {
-    staticServer.close(() => process.exit(0));
-    setTimeout(() => process.exit(0), 1500).unref();
+  isQuitting = true;
+  log('Quit requested');
+
+  if (!staticServer) {
+    process.exit(0);
+    return;
   }
+
+  staticServer.close(() => {
+    log('Static server closed');
+    process.exit(0);
+  });
+  setTimeout(() => {
+    log('Static server close timed out; exiting');
+    process.exit(0);
+  }, 1500).unref();
 });
 
 if (!app.requestSingleInstanceLock()) {
+  log('Another instance is already running; exiting');
   app.quit();
 } else {
   app.on('second-instance', () => {
@@ -137,8 +251,10 @@ if (!app.requestSingleInstanceLock()) {
       mainWindow.focus();
     }
   });
+
   boot().catch((err) => {
-    console.error(err);
+    log('Unhandled boot error', err);
+    dialog.showErrorBox('ChessPro could not start', String(err?.stack || err));
     app.quit();
   });
 }
