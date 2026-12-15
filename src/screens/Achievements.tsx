@@ -1,7 +1,7 @@
 import { Trophy } from 'lucide-react';
 import { ACHIEVEMENTS } from '../core/achievements';
 import { useApp } from '../core/store';
-import { Card, Badge } from '../components/UI';
+import { AchievementIcon, Card, Badge } from '../components/UI';
 
 export default function Achievements() {
   const { profile } = useApp();
@@ -26,7 +26,9 @@ export default function Achievements() {
           const isUnlocked = unlocked.has(a.id);
           return (
             <Card key={a.id} className={`achievement-card ${isUnlocked ? 'unlocked' : 'locked'}`}>
-              <div className="achievement-icon">{a.icon}</div>
+              <div className="achievement-icon">
+                <AchievementIcon icon={a.icon} />
+              </div>
               <h3>{a.title}</h3>
               <p className="muted small">{a.description}</p>
               {isUnlocked ? <Badge tone="green">Unlocked</Badge> : <Badge tone="neutral">Locked</Badge>}

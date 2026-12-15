@@ -43,7 +43,7 @@ const SOUND_PRESETS: { name: string; label: string }[] = [
   { name: 'navigation', label: 'Navigation' },
   { name: 'ui', label: 'UI tick' },
   { name: 'puzzle-success', label: 'Puzzle success' },
-  { name: 'puzzle-failure', label: 'Puzzle failure' },
+  { name: 'puzzle-incorrect', label: 'Puzzle incorrect' },
   { name: 'puzzle-complete', label: 'Puzzle complete' },
   { name: 'notification', label: 'Notification' },
   { name: 'achievement', label: 'Achievement' },
@@ -185,6 +185,15 @@ export default function Settings() {
               { value: 'black', label: 'Black at the bottom' },
             ]}
           />
+          <Select
+            label="Puzzle board orientation"
+            value={settings.puzzleOrientation}
+            onChange={(v) => updateSettings({ puzzleOrientation: v as 'solver' | 'preference' })}
+            options={[
+              { value: 'solver', label: 'Follow the side to move (recommended)' },
+              { value: 'preference', label: 'Use my board preference' },
+            ]}
+          />
           <Toggle
             label="Check indicator"
             checked={settings.showCheckIndicator}
@@ -288,8 +297,11 @@ export default function Settings() {
             ))}
           </div>
           <p className="muted small">
-            All sound files are generated locally and shipped with the app — no network or licence lookup is
-            needed. Preview any sound to check the current mix.
+            All sound files are original synthesized audio generated locally by
+            <code> scripts/gen-audio.py </code> and shipped with the app — no third-party,
+            CC0 or commercial sample is bundled, so no external licence lookup is needed.
+            Preview any sound to check the current mix. See THIRD_PARTY_LICENSES.md for
+            attribution/licence text.
           </p>
         </Card>
       </section>

@@ -1,4 +1,4 @@
-# ChessPro 1.0.0
+# ChessPro 1.2.1
 
 A complete, offline-first chess application for Windows and Android. ChessPro combines a local Stockfish engine, seven difficulty levels, puzzles, lessons, openings, game review, a local rating, history, statistics and achievements in one responsive application.
 

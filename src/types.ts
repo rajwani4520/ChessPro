@@ -37,6 +37,12 @@ export type PuzzleCategory =
   | 'deflection'
   | 'attraction'
   | 'back-rank'
+  | 'double-check'
+  | 'sacrifice'
+  | 'clearance'
+  | 'interference'
+  | 'quiet-move'
+  | 'trapped-piece'
   | 'endgame';
 
 export type Profile = {
@@ -92,7 +98,9 @@ export type MoveClass =
   | 'book'
   | 'inaccuracy'
   | 'mistake'
+  | 'miss'
   | 'blunder'
+  /** Legacy key kept for reviews saved by older builds. */
   | 'missed-opportunity';
 
 export type AnalyzedMove = {
@@ -105,6 +113,24 @@ export type AnalyzedMove = {
   pv: string[];
   classification: MoveClass;
   note?: string;
+  /** Structural facts about the played move (verified against the position). */
+  from?: string;
+  to?: string;
+  captured?: string;
+  promotion?: string;
+  isCheck?: boolean;
+  isCheckmate?: boolean;
+  mateBefore?: number | null;
+  mateAfter?: number | null;
+  materialBefore?: { w: number; b: number };
+  materialAfter?: { w: number; b: number };
+  /** Net material change for the mover in pawn units (negative = lost). */
+  materialDelta?: number;
+  /** Engine alternatives from the same position (excluding the top move). */
+  alternatives?: string[];
+  alternativeEvals?: number[];
+  /** False when the engine produced no data for this position. */
+  engineData?: boolean;
 };
 
 export type Review = {
@@ -129,6 +155,8 @@ export type Settings = {
   moveConfirmation: boolean;
   showLegalIndicators: boolean;
   boardOrientation: 'white' | 'black';
+  /** Puzzles: follow the side to move (default) or the player's board preference. */
+  puzzleOrientation: 'solver' | 'preference';
   analysisDepth: number;
   engineThreads: number;
   engineHashMb: number;
@@ -154,6 +182,18 @@ export type Puzzle = {
   title: string;
   hint: string;
   explanation: string;
+  rating: number;
+  themes: string[];
+  source?: string;
+  license?: string;
+  firstMove?: string | null;
+};
+
+export type PuzzleHistoryEntry = {
+  id: string;
+  date: number;
+  category: string;
+  solved: boolean;
 };
 
 export type PuzzleProgress = {
@@ -163,6 +203,8 @@ export type PuzzleProgress = {
   bestStreak: number;
   byCategory: Record<string, { attempted: number; solved: number }>;
   solvedIds: string[];
+  favorites: string[];
+  history: PuzzleHistoryEntry[];
 };
 
 export type AppScreen =

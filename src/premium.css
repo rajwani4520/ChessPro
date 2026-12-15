@@ -1,0 +1,473 @@
+/* ── Premium UI pass (Agent 1) ──────────────────────────────────────────────
+   Global design tokens, shared primitives and accessibility behaviour.
+   Scoped overrides only: screen layouts, information architecture and
+   game logic are unchanged. */
+
+:root {
+  --card: var(--panel);
+  --muted-foreground: var(--muted);
+  --foreground: var(--text);
+  --focus-ring: #9df0bd;
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.18);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.45);
+  --shadow: var(--shadow-md);
+  --radius-lg: 24px;
+  --tap: 44px;
+  --glass-blur: 14px;
+}
+
+[data-theme='light'] {
+  --focus-ring: #0f7a45;
+  --shadow-sm: 0 8px 24px rgba(20, 40, 30, 0.1);
+  --shadow-md: 0 14px 36px rgba(20, 40, 30, 0.12);
+  --shadow-lg: 0 24px 70px rgba(20, 40, 30, 0.18);
+}
+
+/* Utility: screen-reader-only text. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Selective Liquid Glass: only the fixed mobile chrome, never boards/works. */
+.glass {
+  background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+  -webkit-backdrop-filter: saturate(140%) blur(var(--glass-blur));
+  backdrop-filter: saturate(140%) blur(var(--glass-blur));
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--bg-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Consistent keyboard focus across every interactive element. */
+:where(a, button, input, select, textarea, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Buttons: one size/height scale, press state, disabled and icon alignment. */
+.btn {
+  min-height: 40px;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+}
+
+button.btn {
+  min-height: 40px;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.btn-sm {
+  min-height: 34px;
+}
+
+.btn-lg {
+  min-height: 48px;
+}
+
+.btn > svg,
+.btn > .lucide {
+  flex: none;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+button.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-primary:active:not(:disabled),
+.btn-green:active:not(:disabled) {
+  box-shadow: none;
+}
+
+/* Icon buttons: 40px hit area, consistent hover/press/focus/disabled. */
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+button.icon-btn {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.icon-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.icon-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.icon-btn > svg {
+  flex: none;
+}
+
+/* Cards: subtle borders, one shadow scale, pointer semantics. */
+.card {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.card[role='button'],
+.card[data-clickable] {
+  cursor: pointer;
+}
+
+.card[role='button']:hover {
+  border-color: var(--border-strong);
+}
+
+.card[role='button']:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Panels and grouped content: shared corner radius and separation. */
+.notice,
+.sidebar-card,
+.hero-copy,
+.hero-panel,
+.stat-hero,
+.stat-card,
+.achievement-card,
+.about-credit {
+  border-radius: var(--radius);
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.stat-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.stat-hero > strong,
+.stat-card > strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-bar span,
+.bar-track span {
+  transition: width 0.3s ease;
+}
+
+/* Typography: balanced headings, readable page lede. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+h1 {
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-weight: 700;
+}
+
+h3 {
+  font-weight: 600;
+}
+
+.page-head > div {
+  min-width: 0;
+}
+
+.page-head .muted {
+  max-width: 72ch;
+}
+
+/* Sidebar navigation: active state with a persistent accent rail. */
+.nav-item {
+  position: relative;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+button.nav-item {
+  position: relative;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.nav-item > svg {
+  flex: none;
+}
+
+.nav-item.active {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.nav-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Mobile bottom nav active state. */
+@media (max-width: 860px) {
+  nav.bottom-nav.glass {
+    background: color-mix(in srgb, var(--bg-2) 88%, transparent);
+  }
+
+  nav.bottom-nav button.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 10px;
+  }
+
+  nav.bottom-nav button:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
+/* Achievements: icon tile and clear locked/unlocked treatment. */
+.achievement-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0.1rem 0 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel-3);
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+
+.achievement-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.achievement-card.unlocked {
+  border-color: rgba(61, 220, 132, 0.28);
+}
+
+.achievement-card.locked .achievement-icon {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+
+.achievement-chip > svg {
+  flex: none;
+}
+
+.achievement-chip {
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+/* Dashboard quick actions: aligned icon tiles. */
+.quick-ico {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-3);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.quick-ico > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.empty-icon {
+  overflow: hidden;
+}
+
+.empty-icon > svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* Forms: visible focus, comfortable rows, aligned controls. */
+.field select:focus-visible,
+.input:focus-visible,
+.select:focus-visible,
+.search-field input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-color: rgba(61, 220, 132, 0.75);
+}
+
+.setting-row {
+  min-height: 54px;
+}
+
+.setting-text strong {
+  font-size: 0.95rem;
+}
+
+.setting-row > .select,
+.setting-row > .slider-wrap {
+  max-width: 340px;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+input[type='range']:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: 999px;
+}
+
+.kv strong {
+  font-weight: 600;
+  text-align: right;
+}
+
+/* About and lists: aligned icons and even spacing. */
+.about-grid > .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.plain-list svg {
+  flex: none;
+}
+
+.about-credit {
+  overflow: hidden;
+}
+
+/* More-screen modal: hover/press/focus and a single-column fallback. */
+.more-item {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s ease;
+}
+
+.more-item:hover {
+  background: var(--panel-2);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.more-item:active {
+  transform: translateY(0);
+}
+
+.more-item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.more-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 420px) {
+  .more-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Settings sections and modal chrome. */
+.settings-section h2 {
+  font-size: 1.08rem;
+}
+
+.modal {
+  box-shadow: var(--shadow-lg);
+}
+
+div.modal {
+  box-shadow: var(--shadow-lg);
+}
+
+/* Reduced motion / animations setting: honor both OS and in-app preference. */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after,
+html.no-animations *,
+html.no-animations *::before,
+html.no-animations *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

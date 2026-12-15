@@ -2,6 +2,14 @@
 
 All notable changes to ChessPro are documented here. The format follows Keep a Changelog where practical, and the project uses semantic versioning.
 
+## [1.2.1] — 2026-12-15
+- Premium UI polish: consistent design system, navigation/active states, responsive layouts, puzzle turn indicator and solver-side orientation, review explanation hierarchy, and check highlighting for both colours.
+- Puzzle reliability: validated turn indicators, rapid Next/Previous safety, loading/error states, and recoverable invalid-FEN handling.
+- Game Review: expanded explanations/expandable analysis, board annotation limits/arrow clarity, and review-specific fixes.
+- Board: check rings derived from FEN for both colours, corrected coordinates, castling last-move highlighting, and animation stability.
+- Sound: 19 original synthesized assets, manifest, overlap/mute controls, and canonical puzzle-incorrect cue.
+- Cleanup: removed temporary scratch data; added `CLEANUP_AUDIT.md`; staged clean Windows build.
+
 ## [1.0.0] — 2026-12-14
 
 ### Added

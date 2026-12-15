@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Crown, Flame, Play, Puzzle as PuzzleIcon, Target, Trophy } from 'lucide-react';
+import { ArrowRight, BarChart3, Crown, Flame, Lightbulb, Play, Puzzle as PuzzleIcon, Settings as SettingsIcon, Sparkles, Target, Trophy } from 'lucide-react';
 import type { GameRecord, Puzzle } from '../types';
 import { useApp } from '../core/store';
 import { ACHIEVEMENTS } from '../core/achievements';
 import { loadPuzzles } from '../core/puzzlesData';
 import { Board } from '../components/Board';
-import { Badge, Button, Card } from '../components/UI';
+import { AchievementIcon, Badge, Button, Card } from '../components/UI';
 
 const DAY = 86_400_000;
 
@@ -207,7 +207,7 @@ export default function Dashboard() {
                 const a = ACHIEVEMENTS.find((x) => x.id === id);
                 return (
                   <div key={id} className="achievement-chip" title={a?.description}>
-                    <span>{a?.icon ?? '🏆'}</span>
+                    <AchievementIcon icon={a?.icon ?? '🏆'} />
                     <strong>{a?.title ?? id}</strong>
                   </div>
                 );
@@ -222,7 +222,9 @@ export default function Dashboard() {
           </div>
           <div className="quick-list">
             <button onClick={() => navigate('lessons')}>
-              <LightbulbIcon />
+              <span className="quick-ico">
+                <Lightbulb size={18} aria-hidden="true" />
+              </span>
               <span>
                 <strong>Lessons</strong>
                 <small>Chess principles, offline</small>
@@ -230,7 +232,9 @@ export default function Dashboard() {
               <ArrowRight size={17} />
             </button>
             <button onClick={() => navigate('openings')}>
-              <SparklesIcon />
+              <span className="quick-ico">
+                <Sparkles size={18} aria-hidden="true" />
+              </span>
               <span>
                 <strong>Openings</strong>
                 <small>Explore starting lines</small>
@@ -238,7 +242,9 @@ export default function Dashboard() {
               <ArrowRight size={17} />
             </button>
             <button onClick={() => navigate('statistics')}>
-              <BarIcon />
+              <span className="quick-ico">
+                <BarChart3 size={18} aria-hidden="true" />
+              </span>
               <span>
                 <strong>Statistics</strong>
                 <small>Rating and performance trends</small>
@@ -246,7 +252,9 @@ export default function Dashboard() {
               <ArrowRight size={17} />
             </button>
             <button onClick={() => navigate('settings')}>
-              <SettingsIcon />
+              <span className="quick-ico">
+                <SettingsIcon size={18} aria-hidden="true" />
+              </span>
               <span>
                 <strong>Settings</strong>
                 <small>Audio, engine, appearance</small>
@@ -258,17 +266,4 @@ export default function Dashboard() {
       </div>
     </div>
   );
-}
-
-function LightbulbIcon() {
-  return <span className="quick-ico">💡</span>;
-}
-function SparklesIcon() {
-  return <span className="quick-ico">✨</span>;
-}
-function BarIcon() {
-  return <span className="quick-ico">📊</span>;
-}
-function SettingsIcon() {
-  return <span className="quick-ico">⚙️</span>;
 }

@@ -162,9 +162,12 @@ describe('game review classification', () => {
     const moves = buildAnalyzedMoves({ moves: ['e4', 'e5'], infos, final: infos[1] });
     expect(moves).toHaveLength(2);
     expect(moves[0].evalBefore).toBe(20);
-    expect(moves[1].evalBefore).toBe(35);
-    expect(moves[0].classification).toBe('book');
-  });
+        expect(moves[1].evalBefore).toBe(35);
+        expect(moves[0].classification).toBe('best');
+        expect(moves[0].from).toBe('e2');
+        expect(moves[0].to).toBe('e4');
+        expect(moves[0].materialDelta).toBe(0);
+      });
 
   it('converts side-to-move scores to white perspective', () => {
     const info = infoFromLine('8/8/8/8/8/8/8/4K2k b - - 0 1', { cp: -100, mate: null, pv: [], depth: 1 });

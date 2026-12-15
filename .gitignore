@@ -18,3 +18,10 @@ builder-debug.yml
 pgn-dbg.txt
 .DS_Store
 Thumbs.db
+archive/
+backup/
+tsconfig.tsbuildinfo
+electron-builder.staging.json
+public/puzzles.partial.json
+
+public/puzzles.pre-upgrade.json

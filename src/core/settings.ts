@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: Settings = {
   moveConfirmation: false,
   showLegalIndicators: true,
   boardOrientation: 'white',
+  puzzleOrientation: 'solver',
   analysisDepth: 16,
   engineThreads: 2,
   engineHashMb: 128,

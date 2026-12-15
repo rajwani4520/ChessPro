@@ -1,0 +1,249 @@
+/* Review-specific presentation polish. Global design tokens stay in styles.css. */
+
+.spotlight-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.spotlight-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.spotlight-head h3 {
+  margin: 0.1rem 0 0;
+  font-size: 1.1rem;
+}
+
+.spotlight-kicker {
+  display: block;
+  color: var(--muted-2);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.spotlight-head-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.spotlight-eval-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+  font-size: 0.82rem;
+}
+
+.spotlight-eval-strip > span {
+  color: var(--muted);
+}
+
+.spotlight-eval-strip > strong {
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.spotlight-eval-arrow {
+  color: var(--muted-2) !important;
+}
+
+.spotlight-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spotlight-row {
+  display: grid;
+  grid-template-columns: 8.6rem minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: start;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+.spotlight-label {
+  padding-top: 0.1rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spotlight-row p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.38;
+}
+
+.spotlight-row.tone-green {
+  border-left-color: var(--green);
+}
+
+.spotlight-row.tone-blue {
+  border-left-color: var(--blue);
+}
+
+.spotlight-row.tone-amber {
+  border-left-color: var(--amber);
+}
+
+.spotlight-row.tone-red {
+  border-left-color: var(--red);
+}
+
+.spotlight-row.tone-neutral {
+  border-left-color: var(--muted-2);
+}
+
+.spotlight-summary {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.spotlight-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.spotlight-toggle:hover {
+  border-color: var(--accent);
+}
+
+.spotlight-chevron {
+  transition: transform 0.15s ease;
+}
+
+.spotlight-chevron.open {
+  transform: rotate(180deg);
+}
+
+.spotlight-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.spotlight-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.5rem 0.9rem;
+}
+
+.spotlight-detail-grid h4,
+.spotlight-full h4 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spotlight-detail-grid p,
+.spotlight-full p {
+  margin: 0.15rem 0 0;
+  font-size: 0.79rem;
+  line-height: 1.35;
+}
+
+.spotlight-full {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.spotlight-full p {
+  margin-bottom: 0.35rem;
+}
+
+.marker-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.8rem;
+  margin: 0.2rem 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.71rem;
+}
+
+.marker-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.marker-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.marker-dot.best { background: #4ade80; }
+.marker-dot.alternative { background: #60a5fa; }
+.marker-dot.mistake { background: #ef4444; }
+.marker-dot.tactical { background: #fbbf24; }
+.marker-dot.played { background: #9aa4ab; }
+
+.marker-note {
+  color: var(--muted-2);
+}
+
+.legend-swatch.alternative,
+.legend-swatch.tactical {
+  border-top-style: dashed;
+}
+
+@media (max-width: 720px) {
+  .spotlight-row {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+
+  .spotlight-head {
+    flex-direction: column;
+  }
+
+  .spotlight-head-badges {
+    justify-content: flex-start;
+  }
+}

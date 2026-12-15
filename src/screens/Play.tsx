@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Difficulty, GameMode, GameRecord, GameResult, Winner } from '../types';
 import { DIFFICULTIES, DIFFICULTY_ORDER, ChessEngine, createEngine } from '../core/engine';
+import type { EngineLine } from '../core/engine';
 import { BOTS, botElo, botsForDifficulty, getBot } from '../core/bots';
 import type { BotProfile } from '../types';
-import { START_FEN, createChess, isPromotionMove, pieceUnicode } from '../core/chess';
+import { createChess, isPromotionMove, pieceUnicode } from '../core/chess';
 import { buildPgn } from '../core/format';
 import { ratingChange } from '../core/elo';
 import { Board } from '../components/Board';
@@ -15,6 +16,11 @@ import BotPicker from '../components/BotPicker';
 import { playSfx, setMusic, syncMusic } from '../core/sound';
 import { useApp } from '../core/store';
 import { PERFORMANCE_PRESETS } from '../core/settings';
+import { EvalBar } from '../components/EvalBar';
+import { PlayerChip } from '../components/PlayerChip';
+import { PlayPanels } from '../components/PlayPanels';
+import { sanForUci, sanLine } from '../core/notation';
+import type { EvalPoint } from '../components/EvalGraph';
 
 const AI_RATINGS: Record<Difficulty, number> = {
   'very-easy': 800,
@@ -83,6 +89,7 @@ export default function Play() {
     persistCurrent,
     openReviewFor,
     navigate,
+    updateSettings,
   } = useApp();
 
   const engineRef = useRef<ChessEngine | null>(null);
@@ -112,6 +119,24 @@ export default function Play() {
   const [startedAt, setStartedAt] = useState(current?.startedAt ?? Date.now());
   const [selected, setSelected] = useState<string | null>(null);
   const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
+
+  // Derive the last move from the move list so a resumed/reloaded game shows
+  // the same highlight as a live game. The move handlers also set it, but a
+  // single source avoids a null highlight after reload/resume.
+  useEffect(() => {
+    if (moves.length === 0) {
+      setLastMove(null);
+      return;
+    }
+    const chess = createChess();
+    let last: { from: string; to: string } | null = null;
+    for (const san of moves) {
+      const mv = chess.move(san);
+      if (!mv) break;
+      last = { from: mv.from, to: mv.to };
+    }
+    setLastMove(last);
+  }, [moves]);
   const [checkSquare, setCheckSquare] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -126,6 +151,11 @@ export default function Play() {
   const [confirmResign, setConfirmResign] = useState(false);
   const [redoMoves, setRedoMoves] = useState<string[]>([]);
   const [engineError, setEngineError] = useState<string | null>(null);
+  const [evalLine, setEvalLine] = useState<{ cp: number | null; mate: number | null; pv: string[]; depth: number } | null>(null);
+  const [evalHistory, setEvalHistory] = useState<EvalPoint[]>([]);
+  const [evalReady, setEvalReady] = useState(false);
+  const [evalBusy, setEvalBusy] = useState(false);
+  const evalEngineRef = useRef<ChessEngine | null>(null);
   const [configMode, setConfigMode] = useState<GameMode>(current?.mode ?? 'ai');
   const [configColor, setConfigColor] = useState<'white' | 'black' | 'random'>(
     current?.mode === 'ai' && current?.playerColor !== 'both' ? (current.playerColor as 'white' | 'black') : 'white',
@@ -135,6 +165,23 @@ export default function Play() {
 
   const activeBot = getBot(botId) ?? BOTS[0];
   const configBot = getBot(configBotId) ?? BOTS[0];
+
+  // Engine scores are always from the side to move; the evaluation bar and
+  // graph are displayed from White's perspective.
+  const recordEngineLine = useCallback((line: EngineLine, ply: number, turn: 'w' | 'b') => {
+    const sign = turn === 'b' ? -1 : 1;
+    const next = {
+      cp: line.cp === null ? null : Math.max(-1000, Math.min(1000, sign * line.cp)),
+      mate: line.mate === null ? null : sign * line.mate,
+      pv: line.pv,
+      depth: line.depth,
+    };
+    setEvalLine(next);
+    setEvalHistory((prev) => {
+      const filtered = prev.filter((point) => point.ply !== ply);
+      return [...filtered, { ply, cp: next.cp ?? 0, mate: next.mate }].sort((a, b) => (a.ply ?? 0) - (b.ply ?? 0));
+    });
+  }, []);
 
   function changeDifficulty(difficulty: Difficulty) {
     setConfigDifficulty(difficulty);
@@ -161,6 +208,8 @@ export default function Play() {
       ? turnColor === (playerColor === 'white' ? 'w' : 'b')
       : true;
   const activeClock: 'w' | 'b' = turnColor === 'b' ? 'b' : 'w';
+  const aiToMove =
+    mode === 'ai' && playerColor !== 'both' && turnColor !== (playerColor === 'white' ? 'w' : 'b');
 
   const legalTargets = useMemo(() => {
     if (!selected) return [];
@@ -202,6 +251,66 @@ export default function Play() {
       setEngineReady(false);
     };
   }, []);
+
+  // A second, lightweight engine powers the evaluation bar and analysis panel.
+  // It is kept separate from the engine that plays the game so a live evaluation
+  // never competes with the opponent's move.
+  useEffect(() => {
+    const engine = createEngine();
+    evalEngineRef.current = engine;
+    let active = true;
+    engine
+      .init()
+      .then(() => engine.configure({ threads: 1, hashMb: 64 }))
+      .then(() => {
+        if (active) setEvalReady(true);
+      })
+      .catch(() => {
+        if (active) setEvalReady(false);
+      });
+    return () => {
+      active = false;
+      engine.dispose();
+      evalEngineRef.current = null;
+      setEvalReady(false);
+    };
+  }, []);
+
+  // Starting a new game (or undoing to the initial position) invalidates the
+  // previous evaluation history.
+  useEffect(() => {
+    if (moves.length === 0) {
+      setEvalLine(null);
+      setEvalHistory([]);
+    }
+  }, [moves.length]);
+
+  useEffect(() => {
+    if (!evalReady) return;
+    if (!over && (aiThinking || aiToMove)) return;
+    const engine = evalEngineRef.current;
+    if (!engine) return;
+    const controller = new AbortController();
+    setEvalBusy(true);
+    const timer = window.setTimeout(() => {
+      const depth = Math.min(18, Math.max(12, settings.analysisDepth));
+      engine
+        .analyze(fen, { depth, movetime: 1200, abortSignal: controller.signal })
+        .then((line) => {
+          if (!line || controller.signal.aborted) return;
+          recordEngineLine(line, moves.length, turnColor);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!controller.signal.aborted) setEvalBusy(false);
+        });
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+      setEvalBusy(false);
+    };
+  }, [fen, moves.length, turnColor, over, aiThinking, aiToMove, evalReady, settings.analysisDepth, recordEngineLine]);
 
   useEffect(() => {
     const engine = engineRef.current;
@@ -456,6 +565,8 @@ export default function Play() {
           setAiThinking(false);
           return;
         }
+        // Keep the evaluation bar in sync while the opponent is thinking.
+        recordEngineLine(line, moves.length, chess.turn());
         if (Math.random() < (cfg.blunderChance ?? 0)) {
           const legal = chess.moves({ verbose: true });
           const pick = legal[Math.floor(Math.random() * legal.length)];
@@ -515,6 +626,11 @@ export default function Play() {
     setRedoMoves(redoMoves.slice(0, -1));
     if (last) setLastMove({ from: last.from, to: last.to });
     setCheckSquare(null);
+    playSfx('ui', settings);
+  }
+
+  function flipBoard() {
+    updateSettings({ boardOrientation: settings.boardOrientation === 'white' ? 'black' : 'white' });
     playSfx('ui', settings);
   }
 
@@ -583,6 +699,28 @@ export default function Play() {
   const difficultyCfg = DIFFICULTIES[difficulty];
 
   const isAiGame = mode === 'ai';
+  const bestMove = useMemo(
+    () => (evalLine?.pv?.[0] ? sanForUci(fen, evalLine.pv[0]) : null),
+    [evalLine, fen],
+  );
+  const pvSan = useMemo(() => (evalLine ? sanLine(fen, evalLine.pv).slice(0, 8) : []), [evalLine, fen]);
+  const visibleEvalHistory = evalHistory.filter((point) => (point.ply ?? 0) <= moves.length);
+  const reviewTarget = over ? finalRecord : current;
+  const openReview = () => {
+    if (reviewTarget) openReviewFor(reviewTarget);
+  };
+
+  const whiteName = mode === 'ai' ? (playerColor === 'black' ? activeBot.name : 'You') : 'Player 1';
+  const blackName = mode === 'ai' ? (playerColor === 'white' ? activeBot.name : 'You') : 'Player 2';
+  const whiteAvatar = mode === 'ai' ? (playerColor === 'black' ? activeBot.avatar : '😀') : '1️⃣';
+  const blackAvatar = mode === 'ai' ? (playerColor === 'white' ? activeBot.avatar : '😀') : '2️⃣';
+  const chipState = (color: 'w' | 'b'): 'active' | 'waiting' | 'paused' | 'over' => {
+    if (over) return 'over';
+    if (paused) return 'paused';
+    return activeClock === color ? 'active' : 'waiting';
+  };
+  const whiteLow = !over && !paused && activeClock === 'w' && clockW < 20000;
+  const blackLow = !over && !paused && activeClock === 'b' && clockB < 20000;
   const outcomeTitle = !finalRecord
     ? ''
     : isAiGame
@@ -633,13 +771,7 @@ export default function Play() {
           <Button variant="ghost" size="sm" onClick={() => setShowPanel((v) => !v)}>
             {showPanel ? 'Game settings' : 'New game'}
           </Button>
-          <Button variant="soft" size="sm" onClick={undo} disabled={over || moves.length === 0 || aiThinking}>
-            Undo
-          </Button>
-          <Button variant="soft" size="sm" onClick={redo} disabled={over || redoMoves.length === 0}>
-            Redo
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setPaused((v) => !v)}>
+          <Button variant="soft" size="sm" onClick={() => setPaused((v) => !v)}>
             {paused ? 'Resume' : 'Pause'}
           </Button>
         </div>
@@ -723,6 +855,107 @@ export default function Play() {
         </Card>
       )}
 
+      <div className="play-layout">
+        <section className="board-column" aria-label="Game board">
+          <div className="players-bar">
+            <PlayerChip
+              name={whiteName}
+              avatar={whiteAvatar}
+              color="white"
+              timeMs={clockW}
+              state={chipState('w')}
+              lowTime={whiteLow}
+            />
+            <PlayerChip
+              name={blackName}
+              avatar={blackAvatar}
+              color="black"
+              timeMs={clockB}
+              state={chipState('b')}
+              lowTime={blackLow}
+            />
+          </div>
+
+          <div className="board-shell">
+            <div className="board-wrap">
+              <div className="board-frame">
+                <Board
+                  fen={fen}
+                  orientation={settings.boardOrientation}
+                  selected={selected}
+                  onSelect={setSelected}
+                  onMove={handleMove}
+                  onPromotion={(from, to) => setPromotion({ from, to })}
+                  legalTargets={legalTargets}
+                  lastMove={lastMove}
+                  checkSquare={checkSquare}
+                  showCheckIndicator={settings.showCheckIndicator}
+                  disabled={over || aiThinking || paused}
+                  showLegal={settings.showLegalIndicators}
+                  boardColor={settings.boardColor}
+                  pieceStyle={settings.pieceStyle}
+                />
+              </div>
+              <EvalBar value={evalLine} busy={evalBusy} orientation="vertical" />
+            </div>
+            <EvalBar value={evalLine} busy={evalBusy} orientation="horizontal" />
+
+            <div className="board-controls">
+              <div className="board-status">
+                <Badge tone={paused ? 'amber' : over ? 'red' : aiThinking ? 'blue' : 'green'}>
+                  {paused
+                    ? 'Paused'
+                    : over
+                      ? 'Game over'
+                      : aiThinking
+                        ? 'Engine thinking'
+                        : humanTurn
+                          ? 'Your move'
+                          : 'Opponent move'}
+                </Badge>
+                <Badge tone="neutral">{mode === 'ai' ? DIFFICULTIES[difficulty].label : 'Local'}</Badge>
+              </div>
+              <div className="board-controls-actions">
+                <Button variant="soft" size="sm" onClick={undo} disabled={over || aiThinking || moves.length === 0}>
+                  Undo
+                </Button>
+                <Button variant="soft" size="sm" onClick={redo} disabled={over || redoMoves.length === 0}>
+                  Redo
+                </Button>
+                <Button variant="soft" size="sm" onClick={claimDraw} disabled={over}>
+                  Draw
+                </Button>
+                <Button variant="danger" size="sm" onClick={() => setConfirmResign(true)} disabled={over}>
+                  Resign
+                </Button>
+                <Button variant="ghost" size="sm" onClick={flipBoard}>
+                  Flip board
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside className="play-side">
+          <PlayPanels
+            moves={moves}
+            currentEval={evalLine}
+            evalBusy={evalBusy}
+            evalHistory={visibleEvalHistory}
+            bestMove={bestMove}
+            pv={pvSan}
+            depth={evalLine?.depth ?? 0}
+            over={over}
+            game={reviewTarget}
+            mode={mode}
+            difficulty={difficulty}
+            opponentName={mode === 'ai' ? activeBot.name : 'Second player'}
+            rating={profile.rating}
+            onOpenReview={openReview}
+          />
+        </aside>
+      </div>
+
       {current && !showPanel && (
         <Card className="resume-banner">
           <div>
@@ -743,108 +976,6 @@ export default function Play() {
           </div>
         </Card>
       )}
-
-      <div className="play-layout">
-        <section className="board-stage">
-          <div className="board-meta">
-            <Badge tone="blue">{mode === 'ai' ? DIFFICULTIES[difficulty].label : 'Local'}</Badge>
-            <Badge tone="neutral">
-              {aiThinking ? 'Engine thinking…' : over ? 'Game over' : humanTurn ? 'Your move' : 'Opponent move'}
-            </Badge>
-            <span className="spacer" />
-            <Badge tone={paused ? 'amber' : 'green'}>{paused ? 'Paused' : 'Running'}</Badge>
-          </div>
-          <Board
-            fen={fen}
-            orientation={settings.boardOrientation}
-            selected={selected}
-            onSelect={setSelected}
-            onMove={handleMove}
-            onPromotion={(from, to) => setPromotion({ from, to })}
-            legalTargets={legalTargets}
-            lastMove={lastMove}
-            checkSquare={checkSquare}
-            disabled={over || aiThinking || paused}
-            showLegal={settings.showLegalIndicators}
-            boardColor={settings.boardColor}
-            pieceStyle={settings.pieceStyle}
-          />
-          <div className="board-footer">
-            <Clock whiteMs={clockW} blackMs={clockB} active={activeClock} running={!paused && !over} compact />
-            <div className="board-footer-actions">
-              <Button variant="soft" size="sm" onClick={claimDraw} disabled={over}>
-                Draw
-              </Button>
-              <Button variant="danger" size="sm" onClick={() => setConfirmResign(true)} disabled={over}>
-                Resign
-              </Button>
-            </div>
-          </div>
-        </section>
-
-        <aside className="play-side">
-          <Card className="side-card">
-            <h3>Move list</h3>
-            <MoveList moves={moves} currentPly={moves.length} />
-            <div className="side-actions">
-              <Button variant="soft" size="sm" onClick={undo} disabled={moves.length === 0 || aiThinking}>
-                Undo
-              </Button>
-              <Button variant="soft" size="sm" onClick={redo} disabled={redoMoves.length === 0}>
-                Redo
-              </Button>
-            </div>
-          </Card>
-
-          <Card className="side-card">
-            <h3>Game info</h3>
-            <div className="kv">
-              <span>Mode</span>
-              <strong>{mode === 'ai' ? 'vs Computer' : 'Local'}</strong>
-            </div>
-            <div className="kv">
-              <span>Difficulty</span>
-              <strong>{mode === 'ai' ? DIFFICULTIES[difficulty].label : '—'}</strong>
-            </div>
-            <div className="kv">
-              <span>Opponent</span>
-              <strong>{mode === 'ai' ? `${activeBot.name} · ${activeBot.eloMin}–${activeBot.eloMax}` : '—'}</strong>
-            </div>
-            <div className="kv">
-              <span>Move</span>
-              <strong>{moves.length}</strong>
-            </div>
-            <div className="kv">
-              <span>Rating</span>
-              <strong>{profile.rating}</strong>
-            </div>
-            <div className="side-actions">
-              <Button variant="ghost" size="sm" onClick={() => navigate('history')}>
-                History
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('statistics')}>
-                Statistics
-              </Button>
-            </div>
-          </Card>
-
-          <Card className="side-card">
-            <h3>Engine</h3>
-            <p className="muted small">
-              Stockfish 19 · depth {Math.min(difficultyCfg.depth, PERFORMANCE_PRESETS[settings.performanceProfile].engineDepthCap)} ·{' '}
-              {settings.performanceProfile}
-            </p>
-            <div className="kv">
-              <span>Analysis depth</span>
-              <strong>{settings.analysisDepth}</strong>
-            </div>
-            <div className="kv">
-              <span>Hash</span>
-              <strong>{settings.engineHashMb} MB</strong>
-            </div>
-          </Card>
-        </aside>
-      </div>
 
       <BotPicker
         open={botPickerOpen}

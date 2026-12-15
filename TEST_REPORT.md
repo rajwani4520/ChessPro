@@ -1,6 +1,18 @@
-# Test report — ChessPro 1.0.0
+# Test report — ChessPro 1.2.1
 
 Legend: PASS = verified with the stated evidence; FAIL = a defect was found and fixed or remains; NOT TESTED = not executed in this environment; NOT APPLICABLE = the requirement does not apply or was intentionally not performed.
+
+## 1.2.1 — final verification
+- Typecheck: clean.
+- Automated tests: 157/157 across 13 test files.
+- Production build: pass; JS ~494.33 kB / CSS ~63.67 kB.
+- Cleanup: project 5.4 GB → 5.1 GB after removing confirmed scratch; `CLEANUP_AUDIT.md` created.
+- Staged clean build: setup SHA-256 `2f2910733a7e46b26c328c0fd358c875406b2555aa49ddc197721387de947774`; portable SHA-256 `f00b12282ca836eb4091c98f97f53fc791954b7ef6ff678a483d4bea81fecd4e`.
+- Staged portable: launched; app/static server responds; full feature matrix not exhaustively exercised in this pass.
+- Prior 1.2.1 release/final: portable SHA-256 `a8c3fcf21fc9a452d1c20373449b5e2eb748521c18d8ba3c378271214a7643df`; setup SHA-256 `53e591c03cb8614680f56e5c9f962cf97ce33397a17733413c620411d74dc6d9`.
+- GitHub publication: not performed; no authenticated GitHub account/remote at the time of inspection.
+
+## Historical 1.0.0 verification
 
 ## Automated tests
 
@@ -164,3 +176,30 @@ Before edits: protected SHA-256s for the 1.0.0/1.1.0 installers/portables were w
 - Android build/on-device/offline: not tested; the protected 1.0.0 APK remains.
 - Real speaker audio, fullscreen in a real window, AI-specific win/draw/resign presentation: not tested.
 - GitHub publication/release: not performed (requires explicit approval).
+
+## UI correction and stability pass — ChessPro 1.2.1 (2026-12-14)
+
+### Root cause and changes
+- The 1.2.0 background used layered radial gradients on body/sidebar/topbar/cards/hero/resume/about, translucent panels with `backdrop-filter` blur, onboarding/modal blur, and animated check/capture effects. Those layered translucent/blurred layers caused the flicker/artifacts/transparency issues, especially on Intel UHD.
+- `styles.css`: removed every background gradient, `backdrop-filter` blur, `@keyframes` animation and the check-pulse/capture-pop; made `--panel`/`--panel-2`/`--panel-3` opaque; body/sidebar/topbar/cards/hero/resume/about/progress/buttons solid; fixed the invalid `--muted` colour (`#9baa a4`); added solid check/outline treatment. No new visual libraries.
+- `Board.tsx`: check square is an immediate solid `#d64545` background plus a 2px white inset outline (no pulse); removed the capture flash/state and capture animation; kept last-move/legal indicators, FLIP piece motion and `data-square` hooks; one active board, puzzle previews are thumbnails.
+- `About.tsx`: RW GAMER credit in a solid card with a 4px green left border and accent-coloured “RW GAMER.” h2; no gradient/blur. Version bumped to 1.2.1. Chess/sound/puzzle/review/data logic untouched.
+- No protected release or user data deleted; 1.2.0 and 1.1.0/1.0.0 preserved.
+
+### Verification
+- `npm run typecheck` PASS; `npm test` 24/24 PASS; `npm run build` 1.2.1 PASS (JS 436.06 kB, CSS 33.74 kB); CSS grep for gradients/backdrop-filter/keyframes/animation returns no matches.
+- Dev 5199 and production preview 4174: desktop 1440×900 all 11 screens — body/sidebar/card solid, 0 effect elements, no horizontal overflow, 0 console errors; Puzzles 4 preview boards (library cards), Play/Dashboard/Lessons/Openings 1 active board; mobile 390×844 sidebar hidden, topbar/bottom nav visible, no overflow, board widths 260/361/180, all tested screens solid/0 effects; mobile About credit solid/no gradient/4px border/accent h2; light theme solid/0 effects/no overflow.
+- Red check: dev local Scholar’s Mate e8 red `rgb(214,69,69)` with class `check` and white outline, e1 normal; Fool’s Mate e1 red, e8 normal; both result overlays. Production smoke e1 red. Both players verified.
+- Sound: dev SFX off clean pool (no audio elements/playing); SFX on 19 preloaded elements/move playing at volume 0.56; Music off removes ambient (18/no ambient); Mute on 0 audio; Mute off restores; production smoke SFX on move playing, Music off no ambient, Mute on 0. No sound code changes. Actual speaker output not testable headless (`readyState` 0); controls/assets logic verified.
+- Build/package: 1.2.1 NSIS+portable built —
+  - `ChessPro Setup 1.2.1.exe` — 371,420,599 B — SHA-256 `08225796a5af545785f5f437188a2307259b9cd0d586ecfcc916231fcd69ea4e`
+  - `ChessPro Portable 1.2.1.exe` — 342,380,669 B — SHA-256 `a04b90071f5794aaa78052180251fc17966979254c8848aca2c1b76ac1338e95`
+  - `ChessPro Setup 1.2.1.exe.blockmap` — 385,740 B — SHA-256 `a6bc2ca479a2c99cc48c37b7109910d61b376bd567a892f0e69e8e3c9874d7d4`
+  - 1.2.0/1.1.0/1.0.0 artifacts untouched. The optional NSIS 7z archive step failed on a stale temp 7z (`ENOENT unlink`); the installer/portable are complete.
+- Packaged 1.2.1 portable launched and the process/window is alive; production preview 4174 (same 1.2.1 dist) was fully browser-tested. The packaged Electron window was not browser-automated; its log/process confirms startup.
+
+### Remaining / limitations
+- 4 verified puzzles (not 50+); Android/on-device not tested; real speaker audio/fullscreen not tested.
+- Packaged 1.2.1 UI not browser-automated; production preview covers the same dist.
+- Optional NSIS 7z archive failed; installer/portable valid.
+- GitHub publication/release: not performed.

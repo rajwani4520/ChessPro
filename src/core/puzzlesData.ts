@@ -2,8 +2,8 @@ import type { Puzzle } from '../types';
 
 let cache: Puzzle[] | null = null;
 
-export async function loadPuzzles(): Promise<Puzzle[]> {
-  if (cache) return cache;
+export async function loadPuzzles(force = false): Promise<Puzzle[]> {
+  if (cache && !force) return cache;
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}puzzles.json`);
     if (!res.ok) return [];

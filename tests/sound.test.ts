@@ -56,11 +56,33 @@ beforeEach(() => {
 });
 
 describe('sound pool', () => {
-  it('maps each event to its own WAV', async () => {
+  it('maps every requested event (and legacy alias) to its own WAV', async () => {
     const sound = await loadSound();
-    sound.playSfx('capture', settings());
-    const [audio] = played();
-    expect(audio.src).toBe('audio/capture.wav');
+    const cases: [string, string][] = [
+      ['move', 'audio/move.wav'],
+      ['capture', 'audio/capture.wav'],
+      ['check', 'audio/check.wav'],
+      ['checkmate', 'audio/checkmate.wav'],
+      ['castling', 'audio/castling.wav'],
+      ['promotion', 'audio/promotion.wav'],
+      ['start', 'audio/start.wav'],
+      ['end', 'audio/end.wav'],
+      ['victory', 'audio/victory.wav'],
+      ['draw', 'audio/draw.wav'],
+      ['ui', 'audio/ui.wav'],
+      ['click', 'audio/click.wav'],
+      ['navigation', 'audio/navigation.wav'],
+      ['notification', 'audio/notification.wav'],
+      ['achievement', 'audio/achievement.wav'],
+      ['puzzle-success', 'audio/puzzle-success.wav'],
+      ['puzzle-incorrect', 'audio/puzzle-incorrect.wav'],
+      ['puzzle-complete', 'audio/puzzle-complete.wav'],
+      // legacy aliases
+      ['puzzle-failure', 'audio/puzzle-incorrect.wav'],
+      ['game-start', 'audio/start.wav'],
+      ['game-end', 'audio/end.wav'],
+    ];
+    for (const [name, url] of cases) expect(sound.assetFor(name)).toBe(url);
   });
 
   it('applies master x sfx volume', async () => {
@@ -77,29 +99,43 @@ describe('sound pool', () => {
     expect(played()).toHaveLength(0);
   });
 
-  it('does not reuse an element that is still playing', async () => {
+  it('uses one voice per event and drops rather than overlapping', async () => {
     const sound = await loadSound();
     sound.playSfx('move', settings());
     const first = played()[0];
     expect(first.paused).toBe(false);
 
+    // While the first move voice is playing, a second move is dropped.
     sound.playSfx('move', settings());
-    const second = played()[1];
-    expect(second).not.toBe(first);
-    expect(second.paused).toBe(false);
+    expect(played()).toHaveLength(1);
+    expect(first.play).toHaveBeenCalledTimes(1);
 
-    // Once the first finishes it can be reused.
+    // Once it finishes (or is stopped), the same single element is reused.
     first.pause();
     sound.playSfx('move', settings());
+    expect(played()).toHaveLength(1); // still exactly one voice, not a stack
     expect(first.play).toHaveBeenCalledTimes(2);
-    expect(played()).toHaveLength(2);
   });
 
-  it('caps concurrent clones per sound instead of overlapping endlessly', async () => {
+  it('caps the global voice budget instead of piling up sounds', async () => {
     const sound = await loadSound();
-    for (let i = 0; i < 8; i += 1) sound.playSfx('move', settings());
-    const moveClones = FakeAudio.instances.filter((a) => a.src === 'audio/move.wav' && a.play.mock.calls.length > 0);
-    expect(moveClones).toHaveLength(3);
+    const names = [
+      'move', 'capture', 'check', 'checkmate', 'castling', 'promotion',
+      'start', 'end', 'victory', 'draw', 'achievement', 'puzzle-success',
+    ];
+    for (const name of names) sound.playSfx(name, settings());
+    expect(played()).toHaveLength(10); // MAX_TOTAL_ELEMENTS
+  });
+
+  it('deduplicates rapid UI clicks/navigation and puzzle failures', async () => {
+    const sound = await loadSound();
+    sound.playSfx('ui', settings());
+    sound.playSfx('ui', settings());
+    sound.playSfx('click', settings());
+    sound.playSfx('click', settings());
+    sound.playSfx('puzzle-incorrect', settings());
+    sound.playSfx('puzzle-failure', settings()); // legacy alias shares the same voice/dedupe
+    expect(played()).toHaveLength(3);
   });
 
   it('falls back when an asset is missing, and stays silent if the fallback is missing too', async () => {
@@ -119,16 +155,16 @@ describe('sound pool', () => {
     expect(played()).toHaveLength(before);
   });
 
-  it('supports every mapped sound (settings preview grid)', async () => {
+  it('never falls back to a celebratory sound for puzzle incorrect', async () => {
     const sound = await loadSound();
-    const names = [
-      'move', 'capture', 'check', 'checkmate', 'castling', 'promotion', 'start', 'end',
-      'victory', 'draw', 'ui', 'click', 'navigation', 'puzzle-success', 'puzzle-failure',
-      'puzzle-complete', 'notification', 'achievement',
-    ];
-    for (const name of names) sound.playSfx(name, settings());
-    const playedFiles = new Set(played().map((a) => a.src));
-    for (const name of names) expect(playedFiles.has(`audio/${name}.wav`)).toBe(true);
+    sound.playSfx('move', settings()); // triggers preload
+    const incorrect = FakeAudio.instances.find((a) => a.src === 'audio/puzzle-incorrect.wav');
+    incorrect?.emitError();
+
+    const before = played().length;
+    sound.playSfx('puzzle-incorrect', settings());
+    expect(played()).toHaveLength(before);
+    expect(played().some((a) => a.src === 'audio/puzzle-success.wav')).toBe(false);
   });
 
   it('plays and stops music with its own volume', async () => {

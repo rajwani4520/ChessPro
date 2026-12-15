@@ -1,12 +1,18 @@
 export type ChessArrow = {
   from: string;
   to: string;
-  color?: 'played' | 'best' | 'tactical';
+  color?: 'played' | 'best' | 'alternative' | 'mistake' | 'tactical';
+  /** Optional review-specific styling; omitted values keep the original look. */
+  width?: number;
+  dash?: string;
+  opacity?: number;
 };
 
 const COLORS: Record<NonNullable<ChessArrow['color']>, string> = {
-  played: '#b9c2c6',
+  played: '#9aa4ab',
   best: '#4ade80',
+  alternative: '#60a5fa',
+  mistake: '#ef4444',
   tactical: '#fbbf24',
 };
 
@@ -44,6 +50,7 @@ export function ArrowOverlay({
         const left = { x: baseX - uy * half, y: baseY + ux * half };
         const right = { x: baseX + uy * half, y: baseY - ux * half };
         const color = COLORS[arrow.color ?? 'played'];
+        const opacity = arrow.opacity ?? 0.92;
         return (
           <g key={`${arrow.from}-${arrow.to}-${index}`}>
             <line
@@ -52,11 +59,16 @@ export function ArrowOverlay({
               x2={baseX}
               y2={baseY}
               stroke={color}
-              strokeWidth="1.7"
+              strokeWidth={arrow.width ?? 1.7}
+              strokeDasharray={arrow.dash}
               strokeLinecap="round"
-              opacity="0.92"
+              opacity={opacity}
             />
-            <polygon points={`${end.x},${end.y} ${left.x},${left.y} ${right.x},${right.y}`} fill={color} opacity="0.95" />
+            <polygon
+              points={`${end.x},${end.y} ${left.x},${left.y} ${right.x},${right.y}`}
+              fill={color}
+              opacity={arrow.opacity ?? 0.95}
+            />
           </g>
         );
       })}

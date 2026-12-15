@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Trash2, Trophy } from 'lucide-react';
+import { Download, Flag, Trash2, Trophy } from 'lucide-react';
 import type { GameRecord, GameResult } from '../types';
 import { useApp } from '../core/store';
 import { buildPgn } from '../core/format';
@@ -84,7 +84,7 @@ export default function History() {
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon="🏁" title="No games match this view">
+        <EmptyState icon={<Flag size={28} aria-hidden="true" />} title="No games match this view">
           Play a game or clear the filters to see everything.
         </EmptyState>
       ) : (
@@ -114,14 +114,15 @@ export default function History() {
                 <Button
                   variant="ghost"
                   size="sm"
+                  ariaLabel="Download game as PGN"
                   onClick={() =>
                     download(`chesspro-${g.id}.pgn`, buildPgn(g.moves, g.result === 'draw' ? 'draw' : g.result === 'win' ? 'win' : 'loss'))
                   }
                 >
-                  <Download size={16} />
+                  <Download size={16} aria-hidden="true" />
                 </Button>
                 <Button variant="ghost" size="sm" ariaLabel="Delete game" onClick={() => setConfirmDelete(g.id)}>
-                  <Trash2 size={16} />
+                  <Trash2 size={16} aria-hidden="true" />
                 </Button>
               </div>
             </Card>

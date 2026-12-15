@@ -1,6 +1,6 @@
 {
   "name": "chesspro",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "ChessPro - offline-first professional chess application for Windows and Android",
   "type": "module",

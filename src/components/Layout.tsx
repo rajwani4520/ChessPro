@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   Crown,
@@ -10,14 +10,20 @@ import {
   Maximize2,
   Menu,
   Minimize2,
+  Monitor,
+  Moon,
   Puzzle,
   Scale,
   Settings as SettingsIcon,
   Sparkles,
   Star,
+  Sun,
+  Trophy,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
+import { IconButton } from './UI';
 import type { AppScreen, Settings } from '../types';
 import { useApp } from '../core/store';
 import { playSfx, setMusic } from '../core/sound';
@@ -36,13 +42,19 @@ const NAV: { screen: AppScreen; label: string; icon: typeof Home }[] = [
   { screen: 'about', label: 'About', icon: CircleHelp },
 ];
 
-import { Trophy } from 'lucide-react';
-
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { settings, profile, screen, navigate, updateSettings: update } = useApp();
   const [moreOpen, setMoreOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const moreDialogRef = useRef<HTMLDivElement>(null);
   const musicOn = settings.musicEnabled && !settings.mute && settings.musicVolume > 0 && settings.masterVolume > 0;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--ui-scale', String(settings.interfaceScale));
+    root.classList.toggle('reduce-motion', settings.reducedMotion);
+    root.classList.toggle('no-animations', !settings.animations);
+  }, [settings.interfaceScale, settings.reducedMotion, settings.animations]);
 
   useEffect(() => {
     const electron = (window as any).chesspro;
@@ -100,6 +112,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     setMusic(settings, musicOn);
   }, [settings, musicOn]);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    moreDialogRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
+  }, [moreOpen]);
+
   function patch(patch: Partial<Settings>) {
     update(patch);
     playSfx('ui', settings);
@@ -134,20 +160,23 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             return (
               <button
                 key={item.screen}
+                type="button"
                 className={`nav-item ${activeItem === item.screen ? 'active' : ''}`}
+                aria-current={activeItem === item.screen ? 'page' : undefined}
+                title={item.label}
                 onClick={() => {
                   patch({});
                   navigate(item.screen);
                 }}
               >
-                <Icon size={19} />
+                <Icon size={19} aria-hidden="true" />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
-        <button className="nav-item" onClick={toggleFullscreen}>
-          {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+        <button type="button" className="nav-item" onClick={toggleFullscreen}>
+          {isFullscreen ? <Minimize2 size={19} aria-hidden="true" /> : <Maximize2 size={19} aria-hidden="true" />}
           <span>{isFullscreen ? 'Exit full screen' : 'Full screen'}</span>
         </button>
         <div className="sidebar-card">
@@ -161,84 +190,83 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="sidebar-foot">
-          <span>ChessPro 1.2</span>
-          <button onClick={() => navigate('about')}>About</button>
+          <span>ChessPro 1.2.1</span>
+          <button type="button" onClick={() => navigate('about')}>
+            About
+          </button>
         </div>
         <span className="footer-credit">ChessPro – Created by RW GAMER</span>
       </aside>
 
       <div className="app-main">
         <header className="topbar">
-          <div className="topbar-mobile">
+          <div className="topbar-mobile glass">
             <div className="brand small">
               <div className="brand-mark">
-                <Crown size={22} />
+                <Crown size={22} aria-hidden="true" />
               </div>
               <strong>ChessPro</strong>
             </div>
             <div className="topbar-actions">
               <span className="rating-pill">
-                <Star size={14} /> {profile.rating}
+                <Star size={14} aria-hidden="true" /> {profile.rating}
               </span>
-              <button
-                className="icon-btn"
-                aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+              <IconButton
+                label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
                 onClick={toggleFullscreen}
               >
-                {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
-              </button>
-              <button
-                className="icon-btn"
-                aria-label={musicOn ? 'Mute music' : 'Enable music'}
-                onClick={toggleMusic}
-              >
-                {musicOn ? <Volume2 size={19} /> : <VolumeX size={19} />}
-              </button>
-              <button
-                className="icon-btn"
-                aria-label="Open navigation"
-                onClick={() => setMoreOpen(true)}
-              >
-                <Menu size={20} />
-              </button>
+                {isFullscreen ? <Minimize2 size={19} aria-hidden="true" /> : <Maximize2 size={19} aria-hidden="true" />}
+              </IconButton>
+              <IconButton label={musicOn ? 'Mute music' : 'Enable music'} onClick={toggleMusic}>
+                {musicOn ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
+              </IconButton>
+              <IconButton label="Open navigation" onClick={() => setMoreOpen(true)}>
+                <Menu size={20} aria-hidden="true" />
+              </IconButton>
             </div>
           </div>
           <div className="topbar-desktop">
             <div className="topbar-title">
-              <button className="icon-btn only-mobile" aria-label="Navigation" onClick={() => setMoreOpen(true)}>
-                <Menu size={20} />
-              </button>
+              <IconButton label="Navigation" className="only-mobile" onClick={() => setMoreOpen(true)}>
+                <Menu size={20} aria-hidden="true" />
+              </IconButton>
               <span>ChessPro</span>
             </div>
             <div className="topbar-actions">
               <span className="rating-pill">
-                <Star size={14} /> {profile.rating}
+                <Star size={14} aria-hidden="true" /> {profile.rating}
               </span>
-              <button
-                className="icon-btn"
-                aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
+              <IconButton
+                label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
                 onClick={toggleFullscreen}
               >
-                {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
-              </button>
-              <button
-                className="icon-btn"
-                aria-label={musicOn ? 'Mute music' : 'Enable music'}
-                onClick={toggleMusic}
-              >
-                {musicOn ? <Volume2 size={19} /> : <VolumeX size={19} />}
-              </button>
-              <button
-                className="icon-btn"
-                aria-label="Toggle theme"
+                {isFullscreen ? <Minimize2 size={19} aria-hidden="true" /> : <Maximize2 size={19} aria-hidden="true" />}
+              </IconButton>
+              <IconButton label={musicOn ? 'Mute music' : 'Enable music'} onClick={toggleMusic}>
+                {musicOn ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
+              </IconButton>
+              <IconButton
+                label={
+                  settings.theme === 'dark'
+                    ? 'Switch to light theme'
+                    : settings.theme === 'light'
+                      ? 'Switch to system theme'
+                      : 'Switch to dark theme'
+                }
                 onClick={() =>
                   patch({
                     theme: settings.theme === 'dark' ? 'light' : settings.theme === 'light' ? 'system' : 'dark',
                   })
                 }
               >
-                {settings.theme === 'dark' ? '🌙' : settings.theme === 'light' ? '☀️' : '🖥️'}
-              </button>
+                {settings.theme === 'dark' ? (
+                  <Moon size={19} aria-hidden="true" />
+                ) : settings.theme === 'light' ? (
+                  <Sun size={19} aria-hidden="true" />
+                ) : (
+                  <Monitor size={19} aria-hidden="true" />
+                )}
+              </IconButton>
             </div>
           </div>
         </header>
@@ -246,7 +274,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <main className="content">{children}</main>
       </div>
 
-      <nav className="bottom-nav" aria-label="Mobile">
+      <nav className="bottom-nav glass" aria-label="Mobile">
         {[
           { screen: 'play' as AppScreen, label: 'Play', icon: Gamepad2 },
           { screen: 'puzzles' as AppScreen, label: 'Puzzles', icon: Puzzle },
@@ -258,10 +286,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           return (
             <button
               key={item.screen}
+              type="button"
               className={activeItem === item.screen ? 'active' : ''}
+              aria-current={activeItem === item.screen ? 'page' : undefined}
               onClick={() => navigate(item.screen)}
             >
-              <Icon size={21} />
+              <Icon size={21} aria-hidden="true" />
               <span>{item.label}</span>
             </button>
           );
@@ -270,32 +300,40 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {moreOpen && (
         <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setMoreOpen(false)}>
-          <div className="modal modal-sm" role="dialog" aria-modal="true" aria-label="All screens">
-            <header className="modal-head">
-              <h2>All screens</h2>
-              <button className="icon-btn" onClick={() => setMoreOpen(false)} aria-label="Close">
-                ✕
-              </button>
-            </header>
-            <div className="more-grid">
-              {NAV.filter((n) => !['play', 'puzzles', 'review', 'dashboard', 'settings'].includes(n.screen)).map((n) => {
-                const Icon = n.icon;
-                return (
-                  <button
-                    key={n.screen}
-                    className="more-item"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      navigate(n.screen);
-                    }}
-                  >
-                    <Icon size={20} />
-                    {n.label}
-                  </button>
-                );
-              })}
-            </div>
+          <div
+          className="modal modal-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="All screens"
+          ref={moreDialogRef}
+          tabIndex={-1}
+        >
+          <header className="modal-head">
+            <h2>All screens</h2>
+            <IconButton label="Close navigation" onClick={() => setMoreOpen(false)}>
+              <X size={18} aria-hidden="true" />
+            </IconButton>
+          </header>
+          <div className="more-grid">
+            {NAV.filter((n) => !['play', 'puzzles', 'review', 'dashboard', 'settings'].includes(n.screen)).map((n) => {
+              const Icon = n.icon;
+              return (
+                <button
+                  key={n.screen}
+                  type="button"
+                  className="more-item"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    navigate(n.screen);
+                  }}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                  {n.label}
+                </button>
+              );
+            })}
           </div>
+        </div>
         </div>
       )}
     </div>

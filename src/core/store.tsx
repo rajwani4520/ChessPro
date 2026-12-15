@@ -32,6 +32,8 @@ const EMPTY_PUZZLES: PuzzleProgress = {
   bestStreak: 0,
   byCategory: {},
   solvedIds: [],
+  favorites: [],
+  history: [],
 };
 
 type Store = {
@@ -55,8 +57,10 @@ type Store = {
   openReviewFor: (game: GameRecord) => void;
   clearReviewGame: () => void;
   addReview: (review: Review) => void;
+  replaceReview: (review: Review) => void;
   deleteReview: (id: string) => void;
   recordPuzzle: (id: string, category: string, solved: boolean) => void;
+  toggleFavorite: (id: string) => void;
   resetAllData: () => void;
   importData: (json: string) => { ok: boolean; error?: string; counts?: Record<string, number> };
   exportData: () => string;
@@ -77,7 +81,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!raw) return EMPTY_PUZZLES;
     try {
       const parsed = JSON.parse(raw) as Partial<PuzzleProgress>;
-      return { ...EMPTY_PUZZLES, ...parsed, byCategory: parsed.byCategory ?? {} };
+      return {
+        ...EMPTY_PUZZLES,
+        ...parsed,
+        byCategory: parsed.byCategory ?? {},
+        favorites: parsed.favorites ?? [],
+        history: parsed.history ?? [],
+      };
     } catch {
       return EMPTY_PUZZLES;
     }
@@ -165,6 +175,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setReviews((prev) => prev.filter((r) => r.id !== id));
   }, []);
 
+  const replaceReview = useCallback((review: Review) => {
+    setReviews((prev) => prev.map((r) => (r.id === review.id ? review : r)));
+  }, []);
+
   const recordPuzzle = useCallback(
     (id: string, category: string, solved: boolean) => {
       const already = puzzles.solvedIds.includes(id);
@@ -185,6 +199,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         bestStreak: Math.max(prev.bestStreak, streak),
         byCategory,
         solvedIds: solved && !already ? [...prev.solvedIds, id] : prev.solvedIds,
+        favorites: prev.favorites,
+        history:
+          solved && !already
+            ? [...prev.history, { id, date: Date.now(), category, solved: true }].slice(-300)
+            : prev.history,
       }));
       setProfile((prev) =>
         unlockAchievements({
@@ -199,6 +218,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [puzzles],
   );
+
+  const toggleFavorite = useCallback((id: string) => {
+    setPuzzles((prev) => ({
+      ...prev,
+      favorites: prev.favorites.includes(id)
+        ? prev.favorites.filter((favoriteId) => favoriteId !== id)
+        : [...prev.favorites, id],
+    }));
+  }, []);
 
   const resetAllData = useCallback(() => {
     setProfile(emptyProfile());
@@ -245,8 +273,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openReviewFor,
       clearReviewGame,
       addReview,
+      replaceReview,
       deleteReview,
       recordPuzzle,
+      toggleFavorite,
       resetAllData,
       importData,
       exportData,
@@ -272,8 +302,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openReviewFor,
       clearReviewGame,
       addReview,
+      replaceReview,
       deleteReview,
       recordPuzzle,
+      toggleFavorite,
       resetAllData,
       importData,
       exportData,

@@ -36,7 +36,7 @@ export const DIFFICULTY_ORDER: Difficulty[] = [
 ];
 
 type Waiter = {
-  resolve: (line: EngineLine | null) => void;
+  resolve: (value: EngineLine | EngineLine[] | null) => void;
   cancelled: boolean;
 };
 
@@ -48,6 +48,7 @@ export class ChessEngine {
   private waiter: Waiter | null = null;
   private readyResolvers = new Set<() => void>();
   private latest: EngineLine = { cp: null, mate: null, pv: [], depth: 0 };
+  private multi: { lines: Map<number, EngineLine> } | null = null;
   private disposed = false;
 
   constructor(private url: string) {}
@@ -105,6 +106,22 @@ export class ChessEngine {
     return this.initPromise;
   }
 
+  private parseInfo(line: string): EngineLine | null {
+    const depth = Number((line.match(/\bdepth (\d+)/) ?? [])[1] ?? 0);
+    const cp = line.match(/\bscore cp (-?\d+)/);
+    const mate = line.match(/\bscore mate (-?\d+)/);
+    const pvMatch = line.match(/\bpv (.*)$/);
+    if (!cp && !mate) return null;
+    return {
+      cp: cp ? Number(cp[1]) : null,
+      mate: mate ? Number(mate[1]) : null,
+      pv: pvMatch
+        ? pvMatch[1].trim().split(/\s+/).filter((t) => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(t))
+        : this.latest.pv,
+      depth: Number.isFinite(depth) ? depth : 0,
+    };
+  }
+
   private onMessage(line: string): void {
     if (line === 'uciok') {
       this.ready = true;
@@ -116,19 +133,13 @@ export class ChessEngine {
       return;
     }
     if (line.startsWith('info ') && this.waiter && !this.waiter.cancelled) {
-      const depth = Number((line.match(/\bdepth (\d+)/) ?? [])[1] ?? 0);
-      const cp = line.match(/\bscore cp (-?\d+)/);
-      const mate = line.match(/\bscore mate (-?\d+)/);
-      const pvMatch = line.match(/\bpv (.*)$/);
-      if (cp || mate) {
-        this.latest = {
-          cp: cp ? Number(cp[1]) : null,
-          mate: mate ? Number(mate[1]) : null,
-          pv: pvMatch
-            ? pvMatch[1].trim().split(/\s+/).filter((t) => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(t))
-            : this.latest.pv,
-          depth: Number.isFinite(depth) ? depth : 0,
-        };
+      const parsed = this.parseInfo(line);
+      if (!parsed) return;
+      const multiPV = Number((line.match(/\bmultipv (\d+)/) ?? [])[1] ?? 1);
+      if (this.multi) {
+        this.multi.lines.set(multiPV, parsed);
+      } else {
+        this.latest = parsed;
       }
       return;
     }
@@ -136,6 +147,13 @@ export class ChessEngine {
       const w = this.waiter;
       this.waiter = null;
       const move = line.split(/\s+/)[1];
+      if (this.multi) {
+        const lines = [...this.multi.lines.entries()].sort((a, b) => a[0] - b[0]).map((entry) => entry[1]);
+        this.multi = null;
+        this.latest = { cp: null, mate: null, pv: [], depth: 0 };
+        w.resolve(lines.length > 0 ? lines : null);
+        return;
+      }
       const result: EngineLine | null =
         move && move !== '(none)' && this.latest.depth > 0
           ? { ...this.latest, pv: this.latest.pv.length ? this.latest.pv : [] }
@@ -163,15 +181,26 @@ export class ChessEngine {
     });
   }
 
-  async analyze(fen: string, opts: { depth: number; movetime?: number; abortSignal?: AbortSignal }): Promise<EngineLine | null> {
+  /**
+   * Analyze a position and return up to `multipv` distinct engine lines. The
+   * first line is the top choice; the rest are real alternatives from the
+   * same position (Stockfish `go ... multipv N`).
+   */
+  async analyzeLines(
+    fen: string,
+    opts: { depth: number; movetime?: number; abortSignal?: AbortSignal },
+    multipv = 1,
+  ): Promise<EngineLine[]> {
     await this.ensureReady();
-    if (opts.abortSignal?.aborted) return null;
+    if (opts.abortSignal?.aborted) return [];
+    const n = Math.max(1, Math.floor(multipv));
+    this.multi = n > 1 ? { lines: new Map() } : null;
     this.post('stop');
     this.post(`position fen ${fen}`);
-    this.post(`go depth ${opts.depth}${opts.movetime ? ` movetime ${opts.movetime}` : ''}`);
-    return new Promise<EngineLine | null>((resolve) => {
+    this.post(`go depth ${opts.depth}${opts.movetime ? ` movetime ${opts.movetime}` : ''}${n > 1 ? ` multipv ${n}` : ''}`);
+    return new Promise<EngineLine[]>((resolve) => {
       this.waiter = {
-        resolve,
+        resolve: (value) => resolve(Array.isArray(value) ? value : value ? [value] : []),
         cancelled: false,
       };
       if (opts.abortSignal) {
@@ -180,6 +209,7 @@ export class ChessEngine {
           () => {
             const w = this.waiter;
             this.waiter = null;
+            this.multi = null;
             if (w) {
               w.cancelled = true;
               this.post('stop');
@@ -190,6 +220,11 @@ export class ChessEngine {
         );
       }
     });
+  }
+
+  async analyze(fen: string, opts: { depth: number; movetime?: number; abortSignal?: AbortSignal }): Promise<EngineLine | null> {
+    const lines = await this.analyzeLines(fen, opts, 1);
+    return lines[0] ?? null;
   }
 
   stop(): void {

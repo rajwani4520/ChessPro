@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BarChart3, Trophy } from 'lucide-react';
+import { BarChart3, Clock, TrendingUp, Trophy } from 'lucide-react';
 import { useApp } from '../core/store';
 import { DIFFICULTIES } from '../core/engine';
 import { Badge, Card, EmptyState } from '../components/UI';
@@ -85,7 +85,7 @@ export default function Statistics() {
               <line x1="0" x2={chart.w} y1={chart.h - 10} y2={chart.h - 10} className="chart-axis" />
             </svg>
           ) : (
-            <EmptyState icon="📈" title="Not enough data yet">
+            <EmptyState icon={<TrendingUp size={28} aria-hidden="true" />} title="Not enough data yet">
               Finish a game to start your rating history.
             </EmptyState>
           )}
@@ -117,7 +117,7 @@ export default function Statistics() {
       <Card className="stat-card">
         <h3>Recent rating history</h3>
         {form.length === 0 ? (
-          <EmptyState icon="🕘" title="No rating entries yet">
+          <EmptyState icon={<Clock size={28} aria-hidden="true" />} title="No rating entries yet">
             Your rating changes will appear here after rated games.
           </EmptyState>
         ) : (

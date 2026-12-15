@@ -1,4 +1,4 @@
-export type EvalPoint = { cp: number; mate: number | null };
+export type EvalPoint = { cp: number; mate: number | null; ply?: number };
 
 export function EvalGraph({ data, height = 140 }: { data: EvalPoint[]; height?: number }) {
   const w = 600;
