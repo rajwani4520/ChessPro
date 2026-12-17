@@ -10,6 +10,7 @@ const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require('electron')
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { applyUserDataOverride } = require('./startup.cjs');
 
 const DIST_ROOT = path.join(__dirname, '..', 'dist');
 
@@ -36,6 +37,7 @@ let staticServer = null;
 let mainWindow = null;
 let isQuitting = false;
 let logPath = null;
+const STATIC_PORT = Number(process.env.CHESSPRO_PORT || 3111);
 
 function log(message, err) {
   const line = `${new Date().toISOString()} [main] ${message}${err ? ` :: ${err.stack || err}` : ''}`;
@@ -135,7 +137,11 @@ function startStaticServer() {
 
     staticServer.once('listening', onListening);
     staticServer.once('error', onError);
-    staticServer.listen(0, '127.0.0.1');
+    // A stable port is required: Chromium scopes localStorage by origin, so a random
+    // port on every launch would put the saved game on a different origin than the
+    // previous launch and make the unfinished game invisible. 3111 is the app's fixed
+    // loopback port; never fall back to a random port.
+    staticServer.listen(STATIC_PORT, '127.0.0.1');
   });
 }
 
@@ -190,8 +196,12 @@ async function createWindow() {
 }
 
 async function boot() {
+  // Configure the profile before Electron readiness so the default session and
+  // localStorage use the same userData path as the log and application window.
+  const userDataOverride = applyUserDataOverride(app, process.env);
   await app.whenReady();
   initLogging();
+  log(`UserData profile: ${userDataOverride.path || app.getPath('userData')}`);
   log(`Boot started (platform=${process.platform}, arch=${process.arch})`);
 
   try {

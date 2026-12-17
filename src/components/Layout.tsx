@@ -190,7 +190,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <div className="sidebar-foot">
-          <span>ChessPro 1.2.1</span>
+          <span>ChessPro 1.2.2</span>
           <button type="button" onClick={() => navigate('about')}>
             About
           </button>

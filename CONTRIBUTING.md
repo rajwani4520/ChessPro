@@ -4,9 +4,10 @@ Thanks for helping improve ChessPro. This project is prepared for public develop
 
 ## Before contributing
 
-- Read README.md, BUILD_INSTRUCTIONS.md and SECURITY.md.
+- Read README.md, BUILD_INSTRUCTIONS.md, SECURITY.md and docs/README.md.
 - Check that the issue you are addressing is relevant and, for larger changes, discuss the approach first.
 - Do not commit credentials, signing keys, personal data, build junk or temporary files.
+- Do not delete or move QA/protected evidence without checking references and build scripts. Technical reports live under `docs/android/` and `docs/testing/`; `TEST_REPORT.md` and `BUILD_INSTRUCTIONS.md` remain at the root because application guidance links to them.
 
 ## Development setup
 

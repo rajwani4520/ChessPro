@@ -23,6 +23,7 @@ import {
 } from './storage';
 import { applyTheme, DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';
 import { newRating } from './elo';
+import { mergeGameHistory } from './history';
 import { unlockAchievements, unlockSwiftHands } from './achievements';
 
 const EMPTY_PUZZLES: PuzzleProgress = {
@@ -151,7 +152,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         nextProfile = unlockSwiftHands(unlockAchievements(rated), game.durationSec);
       }
       setProfile(nextProfile);
-      setHistory((prev) => [game, ...prev].slice(0, 500));
+      setHistory((prev) => mergeGameHistory(prev, game));
       setCurrent(null);
     },
     [profile],

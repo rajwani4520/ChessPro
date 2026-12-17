@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Hand, MoreHorizontal, Settings, Undo2, X } from 'lucide-react';
 import type { Difficulty, GameMode, GameRecord, GameResult, Winner } from '../types';
 import { DIFFICULTIES, DIFFICULTY_ORDER, ChessEngine, createEngine } from '../core/engine';
 import type { EngineLine } from '../core/engine';
@@ -8,12 +9,12 @@ import { createChess, isPromotionMove, pieceUnicode } from '../core/chess';
 import { buildPgn } from '../core/format';
 import { ratingChange } from '../core/elo';
 import { Board } from '../components/Board';
-import { Clock } from '../components/Clock';
+import { Clock, formatTimeMs } from '../components/Clock';
 import { MoveList } from '../components/MoveList';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { Button, Card, Badge } from '../components/UI';
 import BotPicker from '../components/BotPicker';
-import { playSfx, setMusic, syncMusic } from '../core/sound';
+import { playSfx, setMusic, stopMusic, syncMusic } from '../core/sound';
 import { useApp } from '../core/store';
 import { PERFORMANCE_PRESETS } from '../core/settings';
 import { EvalBar } from '../components/EvalBar';
@@ -79,7 +80,29 @@ function kingSquare(chess: ChessInstance, color: 'w' | 'b'): string | null {
   return null;
 }
 
-export default function Play() {
+type PlayProps = {
+  initialDifficulty?: Difficulty;
+  initialBotId?: string;
+  initialColor?: 'white' | 'black' | 'random';
+  initialMinutes?: number;
+  autoStart?: boolean;
+  onHome?: () => void;
+  androidExperience?: boolean;
+  logo?: string;
+  onGameActive?: (active: boolean) => void;
+};
+
+export default function Play({
+  initialDifficulty,
+  initialBotId,
+  initialColor,
+  initialMinutes,
+  autoStart = false,
+  onHome,
+  androidExperience = false,
+  logo,
+  onGameActive,
+}: PlayProps = {}) {
   const {
     settings,
     profile,
@@ -94,15 +117,23 @@ export default function Play() {
 
   const engineRef = useRef<ChessEngine | null>(null);
   const [engineReady, setEngineReady] = useState(false);
+  const [engineRetryToken, setEngineRetryToken] = useState(0);
   const lastMoveByAI = useRef(false);
   const finishing = useRef(false);
   const clocksRef = useRef({ w: settings.defaultClock * 1000, b: settings.defaultClock * 1000 });
   const baseClockRef = useRef(settings.defaultClock * 1000);
 
   const [mode, setMode] = useState<GameMode>(current?.mode ?? 'ai');
-  const [difficulty, setDifficulty] = useState<Difficulty>(current?.difficulty ?? settings.defaultDifficulty);
-  const [botId, setBotId] = useState<string>(current?.botId ?? BOTS[0].id);
-  const [configBotId, setConfigBotId] = useState<string>(current?.botId ?? BOTS[0].id);
+  const [difficulty, setDifficulty] = useState<Difficulty>(
+    current?.difficulty ?? initialDifficulty ?? settings.defaultDifficulty,
+  );
+  const [botId, setBotId] = useState<string>(
+    current?.botId ??
+      initialBotId ??
+      botsForDifficulty(initialDifficulty ?? settings.defaultDifficulty)[0]?.id ??
+      BOTS[0].id,
+  );
+  const [configBotId, setConfigBotId] = useState<string>(botId);
   const [botPickerOpen, setBotPickerOpen] = useState(false);
   const [playerColor, setPlayerColor] = useState<'white' | 'black' | 'both'>(
     current
@@ -111,7 +142,11 @@ export default function Play() {
           ? 'black'
           : 'white'
         : 'both'
-      : 'white',
+      : initialColor === 'random'
+        ? Math.random() < 0.5
+          ? 'white'
+          : 'black'
+        : initialColor ?? 'white',
   );
   const [moves, setMoves] = useState<string[]>(current?.moves ?? []);
   const [clockW, setClockW] = useState(current?.clockWhiteMs ?? settings.defaultClock * 1000);
@@ -144,7 +179,8 @@ export default function Play() {
   const [finalRecord, setFinalRecord] = useState<GameRecord | null>(null);
   const [aiThinking, setAiThinking] = useState(false);
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null);
-  const [showPanel, setShowPanel] = useState(!current);
+  const [showPanel, setShowPanel] = useState(autoStart ? false : !current);
+  const [panelsOpen, setPanelsOpen] = useState(false);
   const [startPopup, setStartPopup] = useState(false);
   const [paused, setPaused] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
@@ -158,13 +194,55 @@ export default function Play() {
   const evalEngineRef = useRef<ChessEngine | null>(null);
   const [configMode, setConfigMode] = useState<GameMode>(current?.mode ?? 'ai');
   const [configColor, setConfigColor] = useState<'white' | 'black' | 'random'>(
-    current?.mode === 'ai' && current?.playerColor !== 'both' ? (current.playerColor as 'white' | 'black') : 'white',
+    current?.mode === 'ai' && current?.playerColor !== 'both'
+      ? (current.playerColor as 'white' | 'black')
+      : (initialColor ?? 'white'),
   );
-  const [configDifficulty, setConfigDifficulty] = useState<Difficulty>(current?.difficulty ?? settings.defaultDifficulty);
-  const [configMinutes, setConfigMinutes] = useState(Math.max(1, Math.round(settings.defaultClock / 60)));
+  const [configDifficulty, setConfigDifficulty] = useState<Difficulty>(
+    current?.difficulty ?? initialDifficulty ?? settings.defaultDifficulty,
+  );
+  const [configMinutes, setConfigMinutes] = useState(() =>
+    Math.max(1, Math.round((current?.clockWhiteMs ?? (initialMinutes ? initialMinutes * 60000 : settings.defaultClock * 1000)) / 60000)),
+  );
+  const [resumeOpen, setResumeOpen] = useState(Boolean(current) && !autoStart);
+  const aiRequestRef = useRef<string | null>(null);
+  const [aiRetryToken, setAiRetryToken] = useState(0);
+  const gameBoardAreaRef = useRef<HTMLDivElement>(null);
+  const [gameBoardSize, setGameBoardSize] = useState(0);
+  const [gameMenuOpen, setGameMenuOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
 
   const activeBot = getBot(botId) ?? BOTS[0];
   const configBot = getBot(configBotId) ?? BOTS[0];
+
+  // Measure the actual board viewport. The board is a square child of this
+  // flex container, so its size follows width and height together instead of
+  // relying on a hard-coded height that can collapse on small/landscape screens.
+  useLayoutEffect(() => {
+    const element = gameBoardAreaRef.current;
+    if (!element) return;
+    const update = () => {
+      const rect = element.getBoundingClientRect();
+      const next = Math.max(0, Math.floor(Math.min(rect.width, rect.height, 640)));
+      setGameBoardSize((previous) => (previous === next ? previous : next));
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  // The Android game owns its own header; tell the shell to hide the global
+  // header/tab bar while this screen is mounted.
+  useEffect(() => {
+    onGameActive?.(true);
+    return () => onGameActive?.(false);
+  }, [onGameActive]);
 
   // Engine scores are always from the side to move; the evaluation bar and
   // graph are displayed from White's perspective.
@@ -202,6 +280,30 @@ export default function Play() {
   }, [moves]);
 
   const fen = chess.fen();
+  const capturedPieces = useMemo(() => {
+    const initial: Record<'w' | 'b', Record<string, number>> = {
+      w: { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 },
+      b: { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 },
+    };
+    const remaining: Record<'w' | 'b', Record<string, number>> = {
+      w: { ...initial.w },
+      b: { ...initial.b },
+    };
+    chess.board().forEach((row) => {
+      row.forEach((piece) => {
+        if (piece) remaining[piece.color][piece.type] -= 1;
+      });
+    });
+    const capturedByWhite: string[] = [];
+    const capturedByBlack: string[] = [];
+    (['p', 'n', 'b', 'r', 'q', 'k'] as const).forEach((type) => {
+      const missingWhite = initial.w[type] - remaining.w[type];
+      const missingBlack = initial.b[type] - remaining.b[type];
+      for (let index = 0; index < missingWhite; index += 1) capturedByWhite.push(type);
+      for (let index = 0; index < missingBlack; index += 1) capturedByBlack.push(type);
+    });
+    return { capturedByWhite, capturedByBlack };
+  }, [chess]);
   const turnColor = chess.turn();
   const humanTurn =
     mode === 'ai' && playerColor !== 'both'
@@ -250,7 +352,7 @@ export default function Play() {
       engineRef.current = null;
       setEngineReady(false);
     };
-  }, []);
+  }, [engineRetryToken]);
 
   // A second, lightweight engine powers the evaluation bar and analysis panel.
   // It is kept separate from the engine that plays the game so a live evaluation
@@ -327,6 +429,9 @@ export default function Play() {
   useEffect(() => {
     setMusic(settings, true);
     syncMusic(settings);
+    // Music belongs to the game screen. Leaving it must stop the ambient track;
+    // returning to the screen starts it again only if settings allow it.
+    return () => stopMusic();
   }, [settings]);
 
   // Persist after every human/AI move (clock ticks are intentionally not persisted).
@@ -542,52 +647,90 @@ export default function Play() {
   }
 
   useEffect(() => {
-    if (mode !== 'ai' || over || aiThinking || playerColor === 'both') return;
+    if (mode !== 'ai' || over || playerColor === 'both') return;
     if (turnColor === (playerColor === 'white' ? 'w' : 'b')) return;
     const engine = engineRef.current;
     if (!engine || !engineReady) return;
+    const fenKey = fen;
+    if (aiRequestRef.current === fenKey) return;
     const cfg = DIFFICULTIES[difficulty];
-    const cap = PERFORMANCE_PRESETS[settings.performanceProfile].engineDepthCap;
-    const depth = Math.min(cfg.depth, cap);
+    const controller = new AbortController();
+    aiRequestRef.current = fenKey;
     setAiThinking(true);
-    const ac = new AbortController();
-    void engine
-      .configure({
-        threads: settings.engineThreads,
-        hashMb: settings.engineHashMb,
-        skill: cfg.skill,
-      })
-      .catch(() => undefined);
-    engine
-      .analyze(fen, { depth, movetime: cfg.movetime, abortSignal: ac.signal })
-      .then((line) => {
+    setEngineError(null);
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      aiRequestRef.current = null;
+      setAiThinking(false);
+      setEngineError('The chess engine timed out. Please try again.');
+    }, Math.max(5000, cfg.movetime + 5000));
+
+    const run = async () => {
+      try {
+        await engine.configure({
+          threads: settings.engineThreads,
+          hashMb: settings.engineHashMb,
+          skill: cfg.skill,
+        });
+        const line = await engine.analyze(fen, {
+          depth: cfg.depth,
+          movetime: cfg.movetime,
+          abortSignal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
         if (!line?.pv?.length) {
+          aiRequestRef.current = null;
           setAiThinking(false);
+          setEngineError('The engine returned no move. Please try again.');
           return;
         }
-        // Keep the evaluation bar in sync while the opponent is thinking.
         recordEngineLine(line, moves.length, chess.turn());
-        if (Math.random() < (cfg.blunderChance ?? 0)) {
-          const legal = chess.moves({ verbose: true });
-          const pick = legal[Math.floor(Math.random() * legal.length)];
-          if (pick) {
-            commitMove(pick.from, pick.to, pick.promotion as 'q' | 'r' | 'b' | 'n' | undefined, true);
-            setAiThinking(false);
-            return;
-          }
-        }
         const mv = line.pv[0];
         if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(mv)) {
+          aiRequestRef.current = null;
           setAiThinking(false);
+          setEngineError('The engine returned an invalid move. Please try again.');
           return;
         }
         commitMove(mv.slice(0, 2), mv.slice(2, 4), mv.length > 4 ? (mv[4] as 'q' | 'r' | 'b' | 'n') : undefined, true);
+        aiRequestRef.current = null;
         setAiThinking(false);
-      })
-      .catch(() => setAiThinking(false));
-    return () => ac.abort();
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        aiRequestRef.current = null;
+        setAiThinking(false);
+        setEngineError(err instanceof Error ? err.message : 'The chess engine could not calculate a move.');
+      }
+    };
+    void run();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+      if (aiRequestRef.current === fenKey) aiRequestRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fen, mode, playerColor, over, aiThinking, difficulty, settings.performanceProfile, engineReady]);
+  }, [fen, mode, playerColor, over, difficulty, settings.engineThreads, settings.engineHashMb, engineReady, aiRetryToken]);
+
+  function retryAi() {
+    aiRequestRef.current = null;
+    setEngineError(null);
+    setAiRetryToken((value) => value + 1);
+  }
+
+  function retryEngine() {
+    aiRequestRef.current = null;
+    setEngineError(null);
+    setEngineReady(false);
+    setEngineRetryToken((value) => value + 1);
+  }
+
+  function requestLeave() {
+    if (moves.length > 0 && !over) {
+      setConfirmLeave(true);
+      return;
+    }
+    onHome?.();
+  }
 
   function undo() {
     if (over || aiThinking || moves.length === 0) return;
@@ -749,25 +892,259 @@ export default function Play() {
         ? 'WHITE WIN'
         : 'BLACK WIN';
 
+  const opponentColor =
+    isAiGame && playerColor !== 'both' ? (playerColor === 'black' ? 'white' : 'black') : null;
+  const opponentClock =
+    isAiGame && opponentColor ? (opponentColor === 'white' ? clockW : clockB) : 0;
+  const playerClock = isAiGame ? (playerColor === 'black' ? clockB : clockW) : clockW;
+  const opponentName = isAiGame ? activeBot.name : 'Second player';
+  const opponentAvatar = isAiGame ? activeBot.avatar : '👥';
+  const opponentDetail = isAiGame
+    ? `${DIFFICULTIES[difficulty].label} · ${activeBot.eloMin}–${activeBot.eloMax} Elo`
+    : 'Local two-player';
+  const playerName = isAiGame ? 'You' : 'Player 1';
+  const playerAvatar = isAiGame ? '😀' : '1️⃣';
+  const playerColorLabel = playerColor === 'both' ? 'Both' : playerColor === 'black' ? 'Black' : 'White';
+  const statusText = over
+    ? result?.reason ?? 'Game over'
+    : paused
+      ? 'Paused'
+      : aiThinking
+        ? isAiGame
+          ? 'Opponent is thinking'
+          : 'Opponent replies…'
+        : checkSquare
+          ? 'Check!'
+          : humanTurn
+            ? isAiGame
+              ? 'Your move'
+              : chess.turn() === 'w'
+                ? 'White to move'
+                : 'Black to move'
+            : moves.length === 0
+              ? 'Game started'
+              : 'Opponent to move';
+  const statusTone = over
+    ? 'red'
+    : paused
+      ? 'amber'
+      : aiThinking
+        ? 'blue'
+        : checkSquare
+          ? 'red'
+          : 'green';
+  const playerActive = over
+    ? false
+    : paused
+      ? false
+      : isAiGame
+        ? humanTurn
+        : chess.turn() === 'w';
+  const opponentActive = isAiGame ? !humanTurn : false;
+  const p1Active = !over && !paused && chess.turn() === 'w';
+  const p2Active = !over && !paused && chess.turn() === 'b';
+
   function formatDuration(sec: number): string {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${m}:${String(s).padStart(2, '0')}`;
   }
 
+  const showAndroidGame = androidExperience && Boolean(onHome);
   return (
-    <div className="page play-page">
+    <>
+      {showAndroidGame ? (
+        <div className="android-game-page">
+          <header className="game-header">
+            <button type="button" className="game-icon-button" onClick={requestLeave} aria-label="Back">
+              <ArrowLeft size={22} aria-hidden="true" />
+            </button>
+            <div className="game-brand">
+              {logo ? (
+                <img className="game-logo" src={logo} alt="ChessPro" />
+              ) : (
+                <span className="game-brand-mark" aria-hidden="true">
+                  ♞
+                </span>
+              )}
+              <div className="game-brand-text">
+                <strong>ChessPro</strong>
+                <span>
+                  {isAiGame ? `${activeBot.name} · ${DIFFICULTIES[difficulty].label}` : 'Local two-player'}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="game-icon-button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Game settings"
+            >
+              <Settings size={21} aria-hidden="true" />
+            </button>
+          </header>
+
+          <section className={`game-opponent ${opponentActive ? 'active' : ''}`}>
+            <div className="game-opponent-id">
+              <span className="game-opponent-avatar" aria-hidden="true">
+                {opponentAvatar}
+              </span>
+              <div>
+                <strong>{opponentName}</strong>
+                <span>{opponentDetail}</span>
+              </div>
+            </div>
+            {isAiGame && (
+              <div className="game-opponent-clock">
+                <span>Opponent</span>
+                <strong>{formatTimeMs(opponentClock)}</strong>
+              </div>
+            )}
+            <div className={`game-status ${statusTone}`} role="status" aria-live="polite">
+              <span className="game-status-dot" aria-hidden="true" />
+              {statusText}
+            </div>
+          </section>
+
+          {engineError && (
+            <div className="game-engine-banner" role="alert">
+              <span>Engine issue: {engineError}</span>
+              <Button size="sm" onClick={retryEngine}>
+                Retry
+              </Button>
+            </div>
+          )}
+
+          <div className="game-board-area" ref={gameBoardAreaRef}>
+            <div
+              className="game-board-frame"
+              style={gameBoardSize ? { width: `${gameBoardSize}px` } : undefined}
+            >
+              <Board
+                fen={fen}
+                orientation={settings.boardOrientation}
+                selected={selected}
+                onSelect={setSelected}
+                onMove={handleMove}
+                onPromotion={(from, to) => setPromotion({ from, to })}
+                legalTargets={legalTargets}
+                lastMove={lastMove}
+                checkSquare={checkSquare}
+                showCheckIndicator={settings.showCheckIndicator}
+                disabled={over || aiThinking || paused}
+                showLegal={settings.showLegalIndicators}
+                boardColor={settings.boardColor}
+                pieceStyle={settings.pieceStyle}
+                className="game-board"
+              />
+            </div>
+          </div>
+
+          <section className="game-player-section">
+            <div className={`game-player ${playerActive ? 'active' : ''}`}>
+              <span className="game-player-avatar" aria-hidden="true">
+                {playerAvatar}
+              </span>
+              <div className="game-player-meta">
+                <strong>{playerName}</strong>
+                <span>
+                  {playerColorLabel} · {isAiGame ? 'You' : 'Player 1'}
+                </span>
+              </div>
+              <div className="game-player-clock">{formatTimeMs(playerClock)}</div>
+            </div>
+            {mode === 'pvp' && (
+              <div className={`game-player second ${p2Active ? 'active' : ''}`}>
+                <span className="game-player-avatar" aria-hidden="true">
+                  2️⃣
+                </span>
+                <div className="game-player-meta">
+                  <strong>Player 2</strong>
+                  <span>Black · Player 2</span>
+                </div>
+                <div className="game-player-clock">{formatTimeMs(clockB)}</div>
+              </div>
+            )}
+            <div className="game-captured" aria-label="Captured pieces">
+              <span className="game-captured-label">Captured</span>
+              <span className="game-captured-group">
+                <i className="captured-dot white" aria-hidden="true" />
+                {capturedPieces.capturedByWhite.length}
+              </span>
+              <span className="game-captured-group">
+                <i className="captured-dot black" aria-hidden="true" />
+                {capturedPieces.capturedByBlack.length}
+              </span>
+              {(capturedPieces.capturedByWhite.length > 0 ||
+                capturedPieces.capturedByBlack.length > 0) && (
+                <span className="game-captured-icons">
+                  {capturedPieces.capturedByWhite.slice(0, 8).map((type, index) => (
+                    <i key={`w-${type}-${index}`} className="captured-piece black" aria-hidden="true">
+                      {pieceUnicode(type, 'b')}
+                    </i>
+                  ))}
+                  {capturedPieces.capturedByBlack.slice(0, 8).map((type, index) => (
+                    <i key={`b-${type}-${index}`} className="captured-piece white" aria-hidden="true">
+                      {pieceUnicode(type, 'w')}
+                    </i>
+                  ))}
+                  {capturedPieces.capturedByWhite.length + capturedPieces.capturedByBlack.length > 16 && (
+                    <em>+</em>
+                  )}
+                </span>
+              )}
+            </div>
+          </section>
+
+          <div className="game-toolbar" role="group" aria-label="Game actions">
+            <Button onClick={() => setGameMenuOpen(true)}>
+              <MoreHorizontal size={18} aria-hidden="true" />
+              Options
+            </Button>
+            <Button variant="soft" onClick={claimDraw} disabled={over}>
+              <Hand size={18} aria-hidden="true" />
+              Draw
+            </Button>
+            <Button variant="soft" onClick={() => setConfirmResign(true)} disabled={over}>
+              <X size={18} aria-hidden="true" />
+              Resign
+            </Button>
+            <Button
+              variant="soft"
+              onClick={undo}
+              disabled={over || aiThinking || moves.length === 0}
+            >
+              <Undo2 size={18} aria-hidden="true" />
+              Undo
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="page play-page">
       <header className="page-head">
-        <div>
-          <h1>Play</h1>
-          <p className="muted">
-            {mode === 'ai'
-              ? `Against ${activeBot.name} (${activeBot.eloMin}–${activeBot.eloMax}) · ${DIFFICULTIES[difficulty].label}`
-              : 'Local two-player'}{' '}
-            · {playerColor === 'both' ? 'Split board' : `You play ${playerColor}`}
-          </p>
+        <div className="play-head-title">
+          {logo && <img className="play-logo" src={logo} alt="" aria-hidden="true" />}
+          <div>
+            <h1>Play</h1>
+            <p className="muted">
+              {mode === 'ai'
+                ? `Against ${activeBot.name} (${activeBot.eloMin}–${activeBot.eloMax}) · ${DIFFICULTIES[difficulty].label}`
+                : 'Local two-player'}{' '}
+              · {playerColor === 'both' ? 'Split board' : `You play ${playerColor}`}
+            </p>
+          </div>
         </div>
         <div className="head-actions">
+          {androidExperience && (
+            <Button variant="ghost" size="sm" onClick={() => setPanelsOpen((v) => !v)}>
+              {panelsOpen ? 'Hide panels' : 'Panels'}
+            </Button>
+          )}
+          {onHome && (
+            <Button variant="ghost" size="sm" onClick={onHome}>
+              Play Home
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setShowPanel((v) => !v)}>
             {showPanel ? 'Game settings' : 'New game'}
           </Button>
@@ -855,7 +1232,9 @@ export default function Play() {
         </Card>
       )}
 
-      <div className="play-layout">
+      <div
+        className={`play-layout ${androidExperience && !panelsOpen ? 'panels-closed' : ''}`}
+      >
         <section className="board-column" aria-label="Game board">
           <div className="players-bar">
             <PlayerChip
@@ -874,6 +1253,41 @@ export default function Play() {
               state={chipState('b')}
               lowTime={blackLow}
             />
+          </div>
+
+          <div className="captured-bar" aria-label="Captured pieces">
+            <div className="captured-group">
+              <span className="captured-label">
+                <span className="captured-dot white" /> White captured
+              </span>
+              <div className="captured-pieces">
+                {capturedPieces.capturedByWhite.length > 0 ? (
+                  capturedPieces.capturedByWhite.map((type, index) => (
+                    <span key={`w-${type}-${index}`} className={`captured-piece black`}>
+                      {pieceUnicode(type, 'b')}
+                    </span>
+                  ))
+                ) : (
+                  <span className="muted small">None</span>
+                )}
+              </div>
+            </div>
+            <div className="captured-group">
+              <span className="captured-label">
+                <span className="captured-dot black" /> Black captured
+              </span>
+              <div className="captured-pieces">
+                {capturedPieces.capturedByBlack.length > 0 ? (
+                  capturedPieces.capturedByBlack.map((type, index) => (
+                    <span key={`b-${type}-${index}`} className={`captured-piece white`}>
+                      {pieceUnicode(type, 'w')}
+                    </span>
+                  ))
+                ) : (
+                  <span className="muted small">None</span>
+                )}
+              </div>
+            </div>
           </div>
 
           <div className="board-shell">
@@ -933,30 +1347,43 @@ export default function Play() {
                 </Button>
               </div>
             </div>
+            {engineError && (
+              <Card className="engine-error">
+                <div>
+                  <strong>Engine issue</strong>
+                  <p className="muted">{engineError}</p>
+                </div>
+                <Button size="sm" onClick={retryAi}>
+                  Retry
+                </Button>
+              </Card>
+            )}
           </div>
         </section>
 
         <aside className="play-side">
-          <PlayPanels
-            moves={moves}
-            currentEval={evalLine}
-            evalBusy={evalBusy}
-            evalHistory={visibleEvalHistory}
-            bestMove={bestMove}
-            pv={pvSan}
-            depth={evalLine?.depth ?? 0}
-            over={over}
-            game={reviewTarget}
-            mode={mode}
-            difficulty={difficulty}
-            opponentName={mode === 'ai' ? activeBot.name : 'Second player'}
-            rating={profile.rating}
-            onOpenReview={openReview}
-          />
+          {(!androidExperience || panelsOpen) && (
+            <PlayPanels
+              moves={moves}
+              currentEval={evalLine}
+              evalBusy={evalBusy}
+              evalHistory={visibleEvalHistory}
+              bestMove={bestMove}
+              pv={pvSan}
+              depth={evalLine?.depth ?? 0}
+              over={over}
+              game={reviewTarget}
+              mode={mode}
+              difficulty={difficulty}
+              opponentName={mode === 'ai' ? activeBot.name : 'Second player'}
+              rating={profile.rating}
+              onOpenReview={openReview}
+            />
+          )}
         </aside>
       </div>
 
-      {current && !showPanel && (
+      {current && !showPanel && !autoStart && (
         <Card className="resume-banner">
           <div>
             <strong>Resuming an unfinished game</strong>
@@ -967,6 +1394,9 @@ export default function Play() {
             </p>
           </div>
           <div className="row">
+            <Button variant="green" size="sm" onClick={() => setResumeOpen(false)}>
+              Resume game
+            </Button>
             <Button variant="soft" size="sm" onClick={() => setConfirmNew(true)}>
               New game
             </Button>
@@ -976,6 +1406,114 @@ export default function Play() {
           </div>
         </Card>
       )}
+
+      </div>
+    )}
+
+      <Modal
+        open={gameMenuOpen}
+        onClose={() => setGameMenuOpen(false)}
+        title="Game options"
+        description="Secondary game actions. Primary actions stay in the toolbar."
+        size="sm"
+        footer={
+          <Button variant="ghost" onClick={() => setGameMenuOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <div className="game-menu-list">
+          <button type="button" onClick={() => { setGameMenuOpen(false); redo(); }} disabled={over || redoMoves.length === 0}>
+            <Undo2 size={17} aria-hidden="true" /> Redo
+          </button>
+          <button type="button" onClick={() => { setGameMenuOpen(false); flipBoard(); }}>
+            <MoreHorizontal size={17} aria-hidden="true" /> Flip board
+          </button>
+          <button type="button" onClick={() => { setGameMenuOpen(false); setStartPopup(true); }}>
+            <MoreHorizontal size={17} aria-hidden="true" /> New game
+          </button>
+          <button type="button" onClick={() => { setGameMenuOpen(false); openReview(); }}>
+            <MoreHorizontal size={17} aria-hidden="true" /> Review game
+          </button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        title="Game settings"
+        description="Quick game display options. Full settings remain in Settings."
+        size="sm"
+        footer={
+          <Button variant="ghost" onClick={() => setSettingsOpen(false)}>
+            Close
+          </Button>
+        }
+      >
+        <div className="game-settings-list">
+          <button type="button" onClick={() => { flipBoard(); setSettingsOpen(false); }}>
+            <MoreHorizontal size={17} aria-hidden="true" /> Flip board
+          </button>
+          <button
+            type="button"
+            onClick={() => updateSettings({ showLegalIndicators: !settings.showLegalIndicators })}
+          >
+            <MoreHorizontal size={17} aria-hidden="true" /> Legal moves:{' '}
+            {settings.showLegalIndicators ? 'On' : 'Off'}
+          </button>
+          <button
+            type="button"
+            onClick={() => updateSettings({ showCheckIndicator: !settings.showCheckIndicator })}
+          >
+            <MoreHorizontal size={17} aria-hidden="true" /> Check highlight:{' '}
+            {settings.showCheckIndicator ? 'On' : 'Off'}
+          </button>
+          <button type="button" onClick={() => { setSettingsOpen(false); setStartPopup(true); }}>
+            <MoreHorizontal size={17} aria-hidden="true" /> New game
+          </button>
+        </div>
+      </Modal>
+
+      <ConfirmDialog
+        open={confirmLeave}
+        onClose={() => setConfirmLeave(false)}
+        onConfirm={() => {
+          setConfirmLeave(false);
+          onHome?.();
+        }}
+        title="Leave this game?"
+        message="Your current game will be saved so you can resume it later."
+        confirmLabel="Leave game"
+      />
+
+      <Modal
+        open={resumeOpen && Boolean(current)}
+        onClose={() => setResumeOpen(false)}
+        title="Resume game?"
+        description={`${moves.length} moves played · ${mode === 'ai' ? DIFFICULTIES[difficulty].label : 'Local'} · ${String(Math.floor(clockW / 60000)).padStart(2, '0')}:${String(Math.floor((clockW % 60000) / 1000)).padStart(2, '0')} left for White`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmNew(true)}>
+              New game
+            </Button>
+            <Button variant="green" onClick={() => setResumeOpen(false)}>
+              Resume game
+            </Button>
+          </>
+        }
+      >
+        <div className="resume-summary">
+          <span className="start-avatar">{mode === 'ai' ? activeBot.avatar : '👥'}</span>
+          <div>
+            <strong>{mode === 'ai' ? activeBot.name : 'Second player'}</strong>
+            <p className="muted">
+              {mode === 'ai'
+                ? `${activeBot.eloMin}–${activeBot.eloMax} Elo · ${DIFFICULTIES[difficulty].label}`
+                : 'Local player vs player'}
+            </p>
+          </div>
+        </div>
+      </Modal>
 
       <BotPicker
         open={botPickerOpen}
@@ -1100,6 +1638,24 @@ export default function Play() {
       {showResult && finalRecord && (
         <div className="result-overlay" role="dialog" aria-modal="true" aria-label="Game result">
           <Card className={`result-card ${finalRecord.result}`}>
+            <div className="result-brand">
+              {logo && <img className="result-logo" src={logo} alt="ChessPro" />}
+            </div>
+            <div className="result-celebration" aria-hidden="true">
+              {Array.from({ length: 14 }).map((_, index) => (
+                <span
+                  key={index}
+                  style={{
+                    left: `${(index * 7 + 5) % 100}%`,
+                    animationDelay: `${index * 0.08}s`,
+                    animationDuration: `${1.8 + (index % 5) * 0.2}s`,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="result-kicker">
+              {finalRecord.result === 'win' ? 'VICTORY' : finalRecord.result === 'loss' ? 'DEFEAT' : 'DRAW'}
+            </div>
             <div className="result-icon">{outcomeIcon}</div>
             <h2>{outcomeTitle}</h2>
             <p className="muted">
@@ -1161,6 +1717,11 @@ export default function Play() {
               <Button variant="ghost" onClick={() => navigate('dashboard')}>
                 Dashboard
               </Button>
+              {onHome && (
+                <Button variant="ghost" onClick={onHome}>
+                  Return home
+                </Button>
+              )}
               <Button variant="ghost" size="sm" onClick={() => setShowResult(false)}>
                 View board
               </Button>
@@ -1168,6 +1729,6 @@ export default function Play() {
           </Card>
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -113,7 +113,17 @@ function PuzzleErrorScreen({
   );
 }
 
-export default function Puzzles() {
+type PuzzlesProps = {
+  initialPuzzleId?: string;
+  onExit?: () => void;
+  androidExperience?: boolean;
+};
+
+export default function Puzzles({
+  initialPuzzleId,
+  onExit,
+  androidExperience = false,
+}: PuzzlesProps = {}) {
   const { settings, puzzles: progress, recordPuzzle, toggleFavorite, navigate, updateSettings } = useApp();
   const [pool, setPool] = useState<Puzzle[]>([]);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -163,6 +173,12 @@ export default function Puzzles() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!initialPuzzleId || loadState !== 'ready' || selected) return;
+    const puzzle = pool.find((p) => p.id === initialPuzzleId);
+    if (puzzle) goTo(puzzle);
+  }, [initialPuzzleId, pool, loadState, selected]);
+
   const filtered = useMemo(
     () =>
       pool.filter((p) => {
@@ -211,9 +227,9 @@ export default function Puzzles() {
   const expected = useMemo(() => (selected ? expectedMove(selected, fullLine) : null), [selected, fullLine]);
   const solverMoves = selected ? solverMoveCount(selected) : 0;
   const hintMove = useMemo(() => {
-    if (!selected || !hint || !expected || busy || solved) return null;
+    if (!selected || !hint || !expected || busy || solved || (androidExperience && hintIndex < 2)) return null;
     return squaresForMove(selected, fullLine, expected);
-  }, [selected, hint, expected, busy, solved, fullLine]);
+  }, [selected, hint, expected, busy, solved, fullLine, hintIndex, androidExperience]);
 
   const solvedCount = filtered.filter((p) => progress.solvedIds.includes(p.id)).length;
   const validIds = useMemo(() => new Set(pool.filter((p) => validatePuzzle(p).valid).map((p) => p.id)), [pool]);
@@ -299,6 +315,10 @@ export default function Puzzles() {
   }
 
   function backToLibrary() {
+    if (onExit) {
+      onExit();
+      return;
+    }
     setError(null);
     setErrorPuzzleId(null);
     setSelected(null);
@@ -422,6 +442,29 @@ export default function Puzzles() {
       window.clearTimeout(timer.current);
       timer.current = null;
     }
+  }
+
+  function undo() {
+    if (!selected || busy || solved) return;
+    clearTimers();
+    if (wrong) {
+      setWrong(false);
+      setLastAttempt(null);
+      setWrongRecorded(true);
+      setBusy(false);
+      return;
+    }
+    if (fullLine.length === 0) return;
+    // fullLine starts with the solver's move. An odd length ends on a user
+    // move; an even length includes the opponent's reply to that move.
+    const remove = fullLine.length % 2 === 1 ? 1 : 2;
+    if (fullLine.length < remove) return;
+    setFullLine(fullLine.slice(0, -remove));
+    setUserMoves(userMoves.slice(0, -1));
+    setWrong(false);
+    setLastAttempt(null);
+    setBusy(false);
+    playSfx('ui', settings);
   }
 
   function showHint() {
@@ -633,7 +676,7 @@ export default function Puzzles() {
           <Badge tone={progress.streak > 0 ? 'amber' : 'neutral'}>
             <Flame size={14} /> Streak {progress.streak} · best {progress.bestStreak}
           </Badge>
-          <Button variant="ghost" onClick={() => setSelected(null)}>
+          <Button variant="ghost" onClick={() => (onExit ? onExit() : setSelected(null))}>
             <ArrowLeft size={16} /> All puzzles
           </Button>
         </div>
@@ -658,6 +701,9 @@ export default function Puzzles() {
           hintIndex={hintIndex}
           hintComplete={hintIndex >= solverMoves}
           hintMove={hintMove}
+          androidHintStages={androidExperience}
+          androidExperience={androidExperience}
+          onExit={onExit}
           theme={settings.boardColor}
           favorite={progress.favorites.includes(selected.id)}
           lastMove={lastMove()}
@@ -673,6 +719,8 @@ export default function Puzzles() {
           onHint={showHint}
           onReset={reset}
           onRetry={retry}
+          onUndo={undo}
+          canUndo={userMoves.length > 0 || wrong}
           onPrevious={() => step(-1)}
           onNext={() => step(1)}
           onFlip={flipOrientation}

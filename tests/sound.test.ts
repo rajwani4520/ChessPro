@@ -178,4 +178,27 @@ describe('sound pool', () => {
     expect(ambient!.paused).toBe(true);
     expect(ambient!.currentTime).toBe(0);
   });
+
+  it('stopMusic pauses and resets the ambient track and clears the playing flag', async () => {
+    const sound = await loadSound();
+    sound.setMusic(settings(), true);
+    const ambient = played().find((a) => a.src === 'audio/ambient.wav');
+    expect(ambient).toBeDefined();
+    expect(ambient!.paused).toBe(false);
+    expect(sound.isMusicPlaying()).toBe(true);
+
+    sound.stopMusic();
+    expect(ambient!.paused).toBe(true);
+    expect(ambient!.currentTime).toBe(0);
+    expect(sound.isMusicPlaying()).toBe(false);
+  });
+
+  it('keeps sound effects available in Streamer mode while muting music', async () => {
+    const sound = await loadSound();
+    sound.setMusic(settings({ streamerMode: true }), true);
+    expect(played().some((a) => a.src === 'audio/ambient.wav')).toBe(false);
+
+    sound.playSfx('move', settings({ streamerMode: true }));
+    expect(played().some((a) => a.src === 'audio/move.wav')).toBe(true);
+  });
 });

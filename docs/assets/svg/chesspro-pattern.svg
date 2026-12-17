@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AI-generated decorative artwork for ChessPro documentation. Illustrative only; not a screenshot or product capture. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" width="1200" height="180" role="img" aria-labelledby="chesspro-pattern-title chesspro-pattern-desc">
+  <title id="chesspro-pattern-title">ChessPro decorative pattern</title>
+  <desc id="chesspro-pattern-desc">Illustrative AI-generated decorative pattern of diamonds, dots and small chess-piece motifs. Not a screenshot, product capture or mockup.</desc>
+
+  <defs>
+    <pattern id="tile" width="240" height="180" patternUnits="userSpaceOnUse">
+      <rect width="240" height="180" fill="#0b2b24"/>
+      <path d="M120 18 L150 60 L120 102 L90 60 Z" fill="#f2c14e" fill-opacity="0.16"/>
+      <path d="M120 30 L136 52 L120 74 L104 52 Z" fill="#f2c14e" fill-opacity="0.22"/>
+      <circle cx="40" cy="40" r="3" fill="#f2c14e" fill-opacity="0.55"/>
+      <circle cx="200" cy="140" r="2.5" fill="#f2c14e" fill-opacity="0.45"/>
+      <g fill="#f2c14e" fill-opacity="0.35">
+        <circle cx="180" cy="70" r="14"/>
+        <path d="M166 92 H194 L204 124 H156 Z"/>
+      </g>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="180" fill="url(#tile)"/>
+</svg>

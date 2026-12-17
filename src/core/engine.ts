@@ -83,7 +83,7 @@ export class ChessEngine {
       const w = this.ensureWorker();
       const timeout = window.setTimeout(() => {
         reject(new Error('Engine initialisation timed out'));
-      }, 15000);
+      }, 30000);
       const onInit = (line: EngineLine | null) => {
         // handled by the main waiter path below
       };

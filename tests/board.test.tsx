@@ -12,6 +12,16 @@ function squareHtml(html: string, square: string): string {
   return match[0];
 }
 
+const START_FEN = new Chess().fen();
+
+describe('Board rendering', () => {
+  it('renders the full 8x8 grid with 32 starting pieces', () => {
+    const html = renderToStaticMarkup(<Board fen={START_FEN} />);
+    expect((html.match(/data-square="/g) ?? []).length).toBe(64);
+    expect((html.match(/class="piece /g) ?? []).length).toBe(32);
+  });
+});
+
 describe('Board check indicator', () => {
   it('renders one ring on the checked king and nowhere else', () => {
     const html = renderToStaticMarkup(<Board fen={CHECK_FEN} />);

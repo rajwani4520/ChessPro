@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   musicVolume: 20,
   musicEnabled: true,
   mute: false,
+  streamerMode: false,
   performanceProfile: 'balanced',
   showCheckIndicator: true,
   confirmReset: true,

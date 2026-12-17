@@ -30,8 +30,8 @@ npm run pack:win
 Copy the final artifacts to `release/` if desired:
 
 ```bash
-cp "release2/ChessPro Setup 1.0.0.exe" release/
-cp "release2/ChessPro Portable 1.0.0.exe" release/
+cp "release2/ChessPro Setup 1.2.2.exe" release/
+cp "release2/ChessPro Portable 1.2.2.exe" release/
 sha256sum release/*.exe > release/SHA256SUMS.txt
 ```
 
@@ -47,26 +47,25 @@ The Electron app serves `dist/` from a loopback server inside the packaged app, 
 
 2. Set `JAVA_HOME` to a JDK 17/21 installation and `ANDROID_HOME`/`ANDROID_SDK_ROOT` to the SDK.
 
-3. Sync the web build into the Android project:
-
+3. Build the web bundle and sync it:
    ```bash
+   npm run build
    npx cap sync android
    ```
+   Verify `android/app/src/main/assets/public/index.html` references the same hashed assets as `dist/` (compare SHA-256). Gradle does not sync `dist/` automatically.
 
-4. Build the release APK:
-
+4. Debug build (JDK 21, local path only):
    ```bash
    cd android
-   ./gradlew assembleRelease --console=plain
+   ./gradlew assembleDebug --console=plain
    ```
 
-5. Align and sign the unsigned APK with a keystore:
-
+5. Release build: `./gradlew assembleRelease` produces an UNSIGNED `app-release-unsigned.apk` because `android/app/build.gradle` has no `signingConfig`. Sign it manually with the ignored local keystore (do not commit the keystore or passwords):
    ```bash
    zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-   apksigner sign --ks chesspro-release.jks --ks-pass pass:... --key-pass pass:... \
-     --out ChessPro-1.0.0-android.apk aligned.apk
-   apksigner verify --verbose --print-certs ChessPro-1.0.0-android.apk
+   apksigner sign --ks keys/chesspro-release.jks --ks-pass pass:... --key-pass pass:... \
+     --out ChessPro-1.2.2-android.apk aligned.apk
+   apksigner verify --verbose --print-certs ChessPro-1.2.2-android.apk
    ```
 
 Create a keystore with:
@@ -77,7 +76,7 @@ keytool -genkeypair -keystore chesspro-release.jks -alias chesspro -keyalg RSA \
   -dname "CN=ChessPro, O=ChessPro, C=SL"
 ```
 
-The keystore is a signing secret. Keep it backed up and out of version control. For Play Store or public distribution, replace it with the project's uploaded signing key.
+The existing local keystore is at `keys/chesspro-release.jks` and is ignored by Git. Keep it backed up and out of version control. The `keytool` command below is only for creating a new keystore if needed; do not overwrite the existing release keystore without approval. For Play Store or public distribution, replace it with the project's uploaded signing key.
 
 The app's Android manifest is configured for the Capacitor WebView with minimal core permissions; verify the final manifest before publishing.
 
@@ -85,13 +84,13 @@ The app's Android manifest is configured for the Capacitor WebView with minimal 
 
 ```bash
 sha256sum release/*.exe release/*.apk > release/SHA256SUMS.txt
-apksigner verify --verbose release/ChessPro-1.0.0-android.apk
+apksigner verify --verbose release/ChessPro-1.2.2-android.apk
 ```
 
 Windows artifacts are not code-signed in the delivered build. To sign:
 
 ```powershell
-signtool sign /fd SHA256 /tr <timestamp-url> /td SHA256 /a "release\ChessPro Setup 1.0.0.exe"
+signtool sign /fd SHA256 /tr <timestamp-url> /td SHA256 /a "release\ChessPro Setup 1.2.2.exe"
 ```
 
 ## Test before release

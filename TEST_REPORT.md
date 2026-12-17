@@ -1,4 +1,4 @@
-# Test report — ChessPro 1.2.1
+# Test report — ChessPro 1.2.1 (with 1.2.2 working-tree addendum)
 
 Legend: PASS = verified with the stated evidence; FAIL = a defect was found and fixed or remains; NOT TESTED = not executed in this environment; NOT APPLICABLE = the requirement does not apply or was intentionally not performed.
 
@@ -6,7 +6,7 @@ Legend: PASS = verified with the stated evidence; FAIL = a defect was found and 
 - Typecheck: clean.
 - Automated tests: 157/157 across 13 test files.
 - Production build: pass; JS ~494.33 kB / CSS ~63.67 kB.
-- Cleanup: project 5.4 GB → 5.1 GB after removing confirmed scratch; `CLEANUP_AUDIT.md` created.
+- Cleanup: project 5.4 GB → 5.1 GB after removing confirmed scratch; `docs/testing/CLEANUP_AUDIT.md` created.
 - Staged clean build: setup SHA-256 `2f2910733a7e46b26c328c0fd358c875406b2555aa49ddc197721387de947774`; portable SHA-256 `f00b12282ca836eb4091c98f97f53fc791954b7ef6ff678a483d4bea81fecd4e`.
 - Staged portable: launched; app/static server responds; full feature matrix not exhaustively exercised in this pass.
 - Prior 1.2.1 release/final: portable SHA-256 `a8c3fcf21fc9a452d1c20373449b5e2eb748521c18d8ba3c378271214a7643df`; setup SHA-256 `53e591c03cb8614680f56e5c9f962cf97ce33397a17733413c620411d74dc6d9`.
@@ -203,3 +203,57 @@ Before edits: protected SHA-256s for the 1.0.0/1.1.0 installers/portables were w
 - Packaged 1.2.1 UI not browser-automated; production preview covers the same dist.
 - Optional NSIS 7z archive failed; installer/portable valid.
 - GitHub publication/release: not performed.
+
+## 2026-12-16 Agent 5 documentation/version/puzzle fixes
+
+### Applied
+- `src/screens/About.tsx`: header, badge and build-card version now 1.2.2; the repository card now links the public GitHub repository, states v1.2.1 as the latest public release, and labels 1.2.2 as working/unpublished.
+- `src/components/Layout.tsx`: sidebar footer now 1.2.2.
+- `README.md`: opening library stated as 18 openings / 54 continuations / 72 catalogue entries; working tree identified as version 1.2.2.
+- `CHANGELOG.md`: 1.2.1 now records the 25→504 puzzle expansion and 12→18 opening expansion (54 variations / 72 entries); a new unreleased 1.2.2 section records fixes/additions/changed files and states no v1.2.2 release was created; 1.0.0 notes its historical 12-opening library and the later expansion.
+- Removed `public/puzzles.pre-upgrade.json` (gitignored, unreferenced, 25-puzzle stale archive). Rebuilt; it is absent from `dist/` and `android/app/src/main/assets/public/`.
+- `tests/puzzleSession.test.ts`: added a retired-archive guard (public file absent, `puzzles.json` still 504) plus an optional dist archive check.
+- `BUILD_INSTRUCTIONS.md`: 1.2.2 artifact names; build→sync→verify before Gradle; debug build; explicit statement that `assembleRelease` is unsigned without `signingConfig`; `keys/chesspro-release.jks` path; 1.2.2 APK/output names.
+- `docs/github-metadata.md`: corrected license detection to actual `GPL-3.0` (SPDX `GPL-3.0`), explained the or-later grant and picker limitation, and documented the keep-GPL-3.0 vs Other choice. Remote picker setting was not changed.
+- `LICENSE`: added a GPL-3.0-or-later preamble before the standard GPLv3 body; the license body itself is unchanged.
+
+### Verification after fixes
+- `npm run typecheck`: PASS, exit 0.
+- `npm run build`: PASS; 1640 modules; `dist/assets/index-4fYCvEiK.js` 560.15 kB (gzip 162.78), CSS 111.09 kB (gzip 19.59), `index.html` 0.66 kB; 18.27 s (final reruns 13.60 s / 7.13 s, identical artifact hash).
+- `npm test`: PASS, 19/19 files, 187/187 tests (includes the four new userData startup regression tests). Scope: 14 current files / 128 tests plus 5 archived backup files / 59 tests. New archive guard passes.
+- `npx cap sync android`: PASS, 1.841 s (final reruns 0.343 s / 0.229 s); synced JS SHA-256 `985dfcad4488c97c4c2651534d0126e6bdc326bdd65c1f635596f8f75f767c58` matches `dist/assets/index-4fYCvEiK.js`.
+- Stale archive absent from `public/`, `dist/` and `android/app/src/main/assets/public/`.
+- Built output contains `Version 1.2.2` and zero occurrences of the old “No public GitHub repository” text.
+
+### Not changed / remaining
+- No Android signing config was changed; `assembleRelease` still produces an unsigned APK. No APK was built, signed, installed or published in this phase.
+- No commit, tag, push, publish, draft or release upload; v1.2.1 and protected releases untouched.
+- The suite still includes 59 archived backup tests (5 files); current-only is 124. Consider excluding `backup/**` or labeling counts “including archive”.
+- Windows installer GUI/custom-dir/shortcuts/launch/persistence/uninstall, 7-level AI strength/stress, full board/result/undo/flip/rapid matrix, runtime performance, Android release build/sign/install/device, and packaged Electron process-exit restart remain NOT TESTED.
+- GitHub remote license metadata still reports `GPL-3.0`; the documentation recommendation is corrected, but changing the remote picker requires GitHub access/approval. The LICENSE preamble makes the or-later grant explicit.
+
+## ChessPro 1.2.2 final candidate — 2026-12-17
+
+### Automated verification
+- `npm run typecheck`: PASS.
+- `npm test`: PASS, 19/19 files, 187/187 tests, including four new userData startup tests.
+- `npm run build`: PASS.
+- Candidate build: PASS; `app.asar` 52 entries, includes `electron/main.cjs`, `electron/startup.cjs`, `dist` and runtime files; no sensitive-material matches.
+- Defender custom scans of both candidate EXEs completed with no new detections.
+- Candidate portable launched with isolated profile `D:\ChessPro-Test-v1.2.2-fixed-20261217T081200Z`; log/profile correct; default profile localStorage hashes unchanged.
+- Installer launch: PASS (installer process started; not installed/uninstalled in this pass).
+
+### Candidate build
+- `ChessPro Setup 1.2.2.exe` — 123,591,937 B — SHA-256 `b5b726735e8a5f29da70034529eac2ab5373a8b8a319bc1dc36a87833284d730`
+- `ChessPro Portable 1.2.2.exe` — 112,597,808 B — SHA-256 `35b9448ac15edb820e832ac20922be420e670d3b53bcf52f9a6ae63faa539478`
+- These are isolated candidates, not the protected final-clean EXEs. Protected final-clean hashes remain `8da2c819…27075f` and `63d0bc65…6991`.
+
+### Persistence / UI automation limitation
+- The fixed candidate applies `CHESSPRO_USER_DATA` before `app.whenReady()`; packaged `main.cjs` confirms the order. Test profile log/profile and default-profile isolation passed.
+- Automated UI navigation/persistence was NOT TESTED: the Settings click did not produce a verified navigation/state change. I did not simulate success or fabricate keys.
+- User-reported manual game testing: complete. This agent did not independently witness the manual UI actions. Automated settings/history/Elo persistence remains NOT TESTED pending manual evidence.
+
+### Security / protected assets
+- Windows EXEs are unsigned; SmartScreen may warn. No code signing is claimed.
+- No APK, keystore, signing material, source backup, temporary build file, or private audit file is intended for release.
+- v1.2.1 and protected final-clean EXEs remain unchanged; no broad cleanup or protected deletion.

@@ -8,10 +8,10 @@ export default function About() {
         <div>
           <h1>About ChessPro</h1>
           <p className="muted">
-            A professional, offline-first chess application for Windows and Android. Version 1.2.1.
+            A professional, offline-first chess application for Windows and Android. Version 1.2.2.
           </p>
         </div>
-        <Badge tone="green">Version 1.2.1</Badge>
+        <Badge tone="green">Version 1.2.2</Badge>
       </header>
 
       <div className="about-grid">
@@ -178,14 +178,18 @@ export default function About() {
             <Package size={18} /> Repository &amp; release status
           </h2>
           <p>
-            No public GitHub repository has been published for this project, so no repository URL is shown or
-            claimed. This project has not been pushed, released or uploaded anywhere without explicit approval.
-            The packaged 1.2.1 builds are local artefacts prepared by the project team.
+            ChessPro is hosted at{' '}
+            <a href="https://github.com/rajwani4520/ChessPro" target="_blank" rel="noreferrer">
+              github.com/rajwani4520/ChessPro
+            </a>
+            . The latest public release is <strong>v1.2.1</strong> (2026-12-15), with unsigned Windows
+            installer and portable builds. The working source tree is version <strong>1.2.2</strong> and
+            contains unpublished changes; no v1.2.2 tag, release, draft or binary has been published.
           </p>
           <div className="row">
-            <Badge tone="neutral">Not published</Badge>
-            <Badge tone="neutral">No repository link</Badge>
-            <Badge tone="neutral">Local builds only</Badge>
+            <Badge tone="green">Public repository</Badge>
+            <Badge tone="neutral">Latest release v1.2.1</Badge>
+            <Badge tone="neutral">v1.2.2 working only</Badge>
           </div>
         </Card>
 
@@ -203,7 +207,7 @@ export default function About() {
             <Badge tone="neutral">Windows 10/11</Badge>
             <Badge tone="neutral">Android (Capacitor)</Badge>
             <Badge tone="neutral">Offline-first</Badge>
-            <Badge tone="neutral">Version 1.2.1</Badge>
+            <Badge tone="neutral">Version 1.2.2</Badge>
           </div>
         </Card>
       </div>

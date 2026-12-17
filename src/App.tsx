@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import Layout from './components/Layout';
 import Dashboard from './screens/Dashboard';
 import Play from './screens/Play';
@@ -12,9 +13,20 @@ import Settings from './screens/Settings';
 import About from './screens/About';
 import Onboarding from './components/Onboarding';
 import { useApp } from './core/store';
+import AndroidApp from './android/AndroidApp';
+import { isAndroidPlatform } from './android/navigation';
 
 export default function App() {
   const { screen, settings } = useApp();
+  const androidPlatform = isAndroidPlatform(
+    Capacitor.isNativePlatform(),
+    Capacitor.getPlatform(),
+  );
+
+  if (androidPlatform) {
+    return <AndroidApp />;
+  }
+
   return (
     <Layout>
       {screen === 'play' && <Play />}

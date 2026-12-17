@@ -1,0 +1,2617 @@
+/* ChessPro Android shell. Every selector is scoped under .android-shell so the
+ * Windows/Electron interface cannot be affected. */
+.android-shell {
+  --android-bg: #080b0a;
+  --android-bg-2: #0c1110;
+  --android-surface: #101715;
+  --android-surface-2: #151e1b;
+  --android-surface-3: #1b2521;
+  --android-text: #edf4f0;
+  --android-muted: #9db0a8;
+  --android-muted-2: #7c8f88;
+  --android-accent: #54e08a;
+  --android-accent-2: #22c55e;
+  --android-accent-soft: rgba(84, 224, 138, 0.14);
+  --android-border: rgba(166, 220, 190, 0.14);
+  --android-border-strong: rgba(166, 220, 190, 0.24);
+  --android-shadow: 0 18px 45px rgba(0, 0, 0, 0.32);
+  --android-radius: 22px;
+  --android-tab-h: 66px;
+
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 15% -10%, rgba(34, 197, 94, 0.14), transparent 34%),
+    linear-gradient(180deg, var(--android-bg) 0%, var(--android-bg-2) 42%, #080b0a 100%);
+  color: var(--android-text);
+  font-family: inherit;
+  overflow-x: hidden;
+}
+
+.android-shell *,
+.android-shell *::before,
+.android-shell *::after {
+  box-sizing: border-box;
+}
+
+.android-shell button,
+.android-shell input,
+.android-shell select,
+.android-shell textarea {
+  font: inherit;
+}
+
+.android-shell button {
+  touch-action: manipulation;
+}
+
+.android-shell a {
+  color: inherit;
+}
+
+.android-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(60px + env(safe-area-inset-top));
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  background: rgba(8, 11, 10, 0.88);
+  border-bottom: 1px solid var(--android-border);
+  backdrop-filter: blur(18px);
+}
+
+.android-brand-mark {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #04120b;
+  background: linear-gradient(145deg, #86f5b1, var(--android-accent) 55%, #22c55e);
+  box-shadow: 0 8px 22px rgba(34, 197, 94, 0.24);
+}
+
+.android-header-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.android-header-heading strong {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.android-header-heading span {
+  color: var(--android-muted-2);
+  font-size: 0.68rem;
+}
+
+.android-header-rating {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--android-border);
+  border-radius: 999px;
+  background: rgba(21, 30, 27, 0.8);
+  color: var(--android-accent);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.android-back {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--android-border);
+  border-radius: 12px;
+  background: var(--android-surface);
+  color: var(--android-text);
+}
+
+.android-back:active {
+  transform: scale(0.97);
+  background: var(--android-surface-2);
+}
+
+.android-content {
+  width: 100%;
+  padding: 0 0 calc(var(--android-tab-h) + env(safe-area-inset-bottom) + 12px);
+}
+
+.android-shell .page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 8px;
+}
+
+.android-shell .page-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.android-shell .page-head h1 {
+  font-size: clamp(1.55rem, 6vw, 2rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.android-shell .page-head > div {
+  min-width: 0;
+}
+
+.android-shell .page-head .row,
+.android-shell .head-actions {
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.android-shell .page-head .badge {
+  align-self: flex-start;
+}
+
+.android-shell .card {
+  border-radius: var(--android-radius);
+  border: 1px solid var(--android-border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 45%),
+    var(--android-surface);
+  box-shadow: var(--android-shadow);
+}
+
+.android-shell .card:hover {
+  border-color: var(--android-border-strong);
+}
+
+.android-shell .btn {
+  min-height: 44px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.android-shell .btn-lg {
+  min-height: 52px;
+  padding: 0 18px;
+}
+
+.android-shell .btn-sm {
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+
+.android-shell .icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+
+.android-shell .setup-grid,
+.android-shell .play-layout,
+.android-shell .review-layout,
+.android-shell .stats-grid,
+.android-shell .achievement-grid,
+.android-shell .lessons-layout,
+.android-shell .openings-layout,
+.android-shell .about-grid {
+  grid-template-columns: 1fr !important;
+}
+
+.android-shell .play-side,
+.android-shell .review-side {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+}
+
+.android-shell .play-layout {
+  gap: 14px;
+}
+
+.android-shell .board-column,
+.android-shell .review-board-col {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.android-shell .board-wrap {
+  grid-template-columns: minmax(0, 1fr) !important;
+  justify-content: stretch;
+}
+
+.android-shell .board-frame .board,
+.android-shell .board {
+  width: 100% !important;
+  max-width: 560px;
+  margin-inline: auto;
+  border-radius: 18px;
+}
+
+.android-shell .board-shell {
+  width: 100%;
+}
+
+.android-shell .play-panels-desktop {
+  display: none !important;
+}
+
+.android-shell .play-panels-mobile {
+  display: block !important;
+}
+
+.android-shell .review-toolbar,
+.android-shell .review-nav {
+  flex-wrap: wrap;
+}
+
+.android-shell .review-side,
+.android-shell .review-moves-card {
+  width: 100%;
+  max-width: 100%;
+}
+
+.android-shell .filter-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.android-shell .filter-bar .input,
+.android-shell .filter-bar select {
+  min-width: 0;
+  width: 100%;
+}
+
+.android-shell .history-list {
+  gap: 10px;
+}
+
+.android-shell .history-row {
+  padding: 14px;
+}
+
+.android-shell .history-actions {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: end;
+  gap: 6px;
+}
+
+.android-shell .stat-grid,
+.android-shell .stats-grid.two,
+.android-shell .achievement-grid.pages {
+  grid-template-columns: 1fr 1fr;
+}
+
+.android-shell .puzzle-solver {
+  gap: 12px;
+}
+
+.android-shell .puzzle-board {
+  width: 100%;
+  max-width: 100%;
+}
+
+.android-shell .puzzle-grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.android-shell .review-move-list {
+  max-height: 260px;
+}
+
+.android-shell .about-grid {
+  gap: 12px;
+}
+
+.android-shell .more-grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.android-home,
+.android-more-page,
+.android-about-page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 8px;
+}
+
+.android-hero {
+  display: grid;
+  gap: 12px;
+}
+
+.android-hero-copy {
+  padding: 20px;
+  border: 1px solid var(--android-border);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(84, 224, 138, 0.18), transparent 42%),
+    linear-gradient(160deg, #14201c, #0c1110 70%);
+  box-shadow: var(--android-shadow);
+}
+
+.android-hero-copy h1 {
+  margin: 12px 0 8px;
+  font-size: clamp(1.9rem, 8vw, 2.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.android-hero-copy p {
+  max-width: 540px;
+  color: var(--android-muted);
+  line-height: 1.5;
+}
+
+.android-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.android-rating-card {
+  padding: 20px;
+  border: 1px solid rgba(84, 224, 138, 0.24);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(84, 224, 138, 0.18), transparent 45%),
+    linear-gradient(160deg, #111b17, #0a0f0e);
+  box-shadow: var(--android-shadow);
+}
+
+.android-rating-top,
+.android-card-head,
+.android-section-head,
+.android-more-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.android-label,
+.android-eyebrow {
+  color: var(--android-muted-2);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.android-rating-card > strong {
+  display: block;
+  margin: 8px 0 4px;
+  font-size: clamp(2.6rem, 13vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: var(--android-text);
+}
+
+.android-rating-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--android-muted);
+  font-size: 0.84rem;
+}
+
+.android-rating-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.android-rating-bar {
+  height: 8px;
+  margin: 16px 0 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.android-rating-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #22c55e, var(--android-accent));
+  box-shadow: 0 0 18px rgba(84, 224, 138, 0.35);
+}
+
+.android-rating-note {
+  color: var(--android-muted-2);
+  font-size: 0.74rem;
+}
+
+.android-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.android-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 15px;
+  border: 1px solid var(--android-border);
+  border-radius: 18px;
+  background: rgba(16, 23, 21, 0.86);
+}
+
+.android-stat span {
+  color: var(--android-muted-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.android-stat strong {
+  font-size: 1.65rem;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.android-stat small {
+  color: var(--android-muted-2);
+  font-size: 0.7rem;
+}
+
+.android-resume-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px;
+}
+
+.android-resume-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--android-accent);
+  background: var(--android-accent-soft);
+}
+
+.android-resume-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.android-resume-copy strong {
+  display: block;
+}
+
+.android-daily-card {
+  display: block;
+  margin-top: 12px;
+  padding: 16px;
+}
+
+.android-card-head {
+  margin-bottom: 12px;
+}
+
+.android-card-head h2,
+.android-section-head h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+}
+
+.android-card-head p,
+.android-section-head p {
+  margin: 3px 0 0;
+}
+
+.android-daily-board {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 340px;
+  margin: 4px auto 14px;
+}
+
+.android-daily-board .board {
+  max-width: 100%;
+}
+
+.android-daily-copy {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.android-daily-copy h3 {
+  margin: 0;
+  font-size: 1.18rem;
+}
+
+.android-daily-copy .btn {
+  margin-top: 6px;
+}
+
+.android-section {
+  margin-top: 22px;
+}
+
+.android-section-head {
+  margin-bottom: 10px;
+}
+
+.android-section-head .btn {
+  flex: 0 0 auto;
+}
+
+.android-recent-list {
+  display: grid;
+  gap: 8px;
+}
+
+.android-recent-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--android-border);
+  border-radius: 16px;
+  background: rgba(16, 23, 21, 0.82);
+  color: var(--android-text);
+  text-align: left;
+}
+
+.android-recent-item:active {
+  background: var(--android-surface-2);
+  transform: scale(0.995);
+}
+
+.android-recent-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.android-recent-main strong {
+  font-size: 0.92rem;
+}
+
+.android-recent-main small {
+  color: var(--android-muted-2);
+  font-size: 0.74rem;
+}
+
+.android-recent-item > .android-recent-icon,
+.android-recent-item > svg:last-child {
+  color: var(--android-muted-2);
+  flex: 0 0 auto;
+}
+
+.android-achievement-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.android-achievement-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid var(--android-border);
+  border-radius: 999px;
+  background: var(--android-surface);
+  font-size: 0.8rem;
+}
+
+.android-achievement-chip > span {
+  color: var(--android-accent);
+}
+
+.android-quick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.android-quick-grid > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--android-border);
+  border-radius: 18px;
+  background: var(--android-surface);
+  color: var(--android-text);
+  text-align: left;
+}
+
+.android-quick-grid > button:active {
+  background: var(--android-surface-2);
+}
+
+.android-quick-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: var(--android-accent);
+  background: var(--android-accent-soft);
+}
+
+.android-quick-grid strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.android-quick-grid small {
+  display: block;
+  color: var(--android-muted-2);
+  font-size: 0.72rem;
+}
+
+.android-quick-grid > button > svg:last-child {
+  margin-left: auto;
+  color: var(--android-muted-2);
+}
+
+.android-empty {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 24px 16px;
+  border: 1px dashed var(--android-border-strong);
+  border-radius: 18px;
+  text-align: center;
+  color: var(--android-muted);
+}
+
+.android-empty strong {
+  color: var(--android-text);
+}
+
+.android-more-head {
+  margin-bottom: 14px;
+}
+
+.android-more-head h1,
+.android-about-head h1 {
+  margin: 4px 0 4px;
+  font-size: clamp(1.9rem, 8vw, 2.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.android-more-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border: 1px solid var(--android-border);
+  border-radius: 999px;
+  color: var(--android-accent);
+  background: var(--android-surface);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.android-creator-card {
+  margin: 12px 0;
+  padding: 18px;
+  border-color: rgba(84, 224, 138, 0.28);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(84, 224, 138, 0.2), transparent 45%),
+    linear-gradient(155deg, #12201b, #0b100e);
+}
+
+.android-creator-top {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.android-creator-mark {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  color: #04120b;
+  background: linear-gradient(145deg, #9dffc0, var(--android-accent) 55%, #22c55e);
+  box-shadow: 0 10px 26px rgba(34, 197, 94, 0.25);
+}
+
+.android-creator-card h2 {
+  margin: 2px 0 2px;
+  font-size: 1.7rem;
+  letter-spacing: -0.04em;
+}
+
+.android-creator-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.android-creator-links a,
+.android-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--android-border);
+  border-radius: 12px;
+  background: rgba(8, 11, 10, 0.35);
+  color: var(--android-text);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.android-creator-links a:active,
+.android-link:active {
+  background: var(--android-surface-2);
+}
+
+.android-more-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.android-more-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 150px;
+  padding: 16px;
+  cursor: pointer;
+}
+
+.android-more-card:active {
+  background: var(--android-surface-2);
+  transform: scale(0.995);
+}
+
+.android-more-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  color: var(--android-accent);
+  background: var(--android-accent-soft);
+}
+
+.android-more-card > strong {
+  font-size: 1rem;
+}
+
+.android-more-card > .muted {
+  display: block;
+  flex: 1;
+}
+
+.android-more-card > svg:last-child {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  color: var(--android-muted-2);
+}
+
+.android-more-foot {
+  margin: 22px 0 8px;
+  color: var(--android-muted-2);
+  font-size: 0.74rem;
+  text-align: center;
+}
+
+.android-about-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.android-about-creator {
+  padding: 20px;
+  border-color: rgba(84, 224, 138, 0.28);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(84, 224, 138, 0.2), transparent 45%),
+    linear-gradient(155deg, #12201b, #0b100e);
+}
+
+.android-about-creator h2 {
+  margin: 2px 0 2px;
+  font-size: clamp(1.9rem, 8vw, 2.6rem);
+  letter-spacing: -0.045em;
+}
+
+.android-about-creator > .muted {
+  margin: 12px 0 0;
+}
+
+.android-about-wide {
+  grid-column: 1 / -1;
+}
+
+.android-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--android-border);
+}
+
+.android-kv span {
+  color: var(--android-muted-2);
+  font-size: 0.8rem;
+}
+
+.android-kv strong {
+  text-align: right;
+  font-size: 0.82rem;
+}
+
+.android-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0;
+}
+
+.android-about-page .plain-list {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  color: var(--android-muted);
+}
+
+.android-about-page .plain-list li {
+  line-height: 1.45;
+}
+
+.android-about-page code {
+  color: var(--android-accent);
+}
+
+.android-shell .android-about-page .page-head,
+.android-shell .android-more-page .page-head {
+  align-items: flex-start;
+}
+
+@media (max-width: 380px) {
+  .android-more-grid,
+  .android-quick-grid,
+  .android-stat-grid,
+  .android-shell .stats-grid,
+  .android-shell .stats-grid.two,
+  .android-shell .achievement-grid.pages,
+  .android-shell .puzzle-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .android-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .android-hero-copy,
+  .android-rating-card,
+  .android-daily-card,
+  .android-resume-card {
+    padding: 16px;
+  }
+
+  .android-shell .page,
+  .android-home,
+  .android-more-page,
+  .android-about-page {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .android-shell .filter-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .android-shell .history-actions {
+    justify-content: stretch;
+  }
+
+  .android-shell .history-actions .btn {
+    flex: 1;
+  }
+}
+
+.android-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--android-border);
+  background: rgba(9, 13, 12, 0.94);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.android-tab {
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--android-muted-2);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.android-tab.active {
+  color: var(--android-accent);
+  background: var(--android-accent-soft);
+}
+
+.android-tab:active {
+  background: rgba(84, 224, 138, 0.18);
+}
+
+.android-shell {
+  padding-bottom: calc(var(--android-tab-h) + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .android-shell *,
+  .android-shell *::before,
+  .android-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* Play & Puzzles upgrade homes */
+.android-shell .android-play-home .play-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.android-shell .android-play-home .card.play-home-hero-card,
+.android-shell .android-play-home .card.play-home-profile-card,
+.android-shell .android-play-home .card.play-home-resume,
+.android-shell .android-play-home .card.play-home-opponent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.android-shell .android-play-home .play-home-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.android-shell .android-play-home .play-home-hero-card h2,
+.android-shell .android-play-home .play-home-resume h2,
+.android-shell .android-play-home .play-home-opponent h2,
+.android-shell .android-play-home .play-home-setup h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.15;
+}
+.android-shell .android-play-home .play-home-hero-card > p,
+.android-shell .android-play-home .play-home-profile-card > p,
+.android-shell .android-play-home .play-home-resume > p,
+.android-shell .android-play-home .play-home-opponent > p {
+  margin: 0;
+}
+.android-shell .android-play-home .play-home-rating {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.android-shell .android-play-home .play-home-rating strong {
+  font-size: 2rem;
+  line-height: 1;
+}
+.android-shell .android-play-home .play-home-rating span {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.android-shell .android-play-home .play-home-mini-stats,
+.android-shell .android-play-home .play-home-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.android-shell .android-play-home .play-home-selection span {
+  color: var(--muted-foreground);
+}
+.android-shell .android-play-home .play-home-selection strong {
+  color: var(--foreground);
+}
+.android-shell .android-play-home .play-home-previous {
+  display: grid;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.android-shell .android-play-home .play-home-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.android-shell .android-play-home .play-home-previous strong {
+  font-size: 0.95rem;
+}
+.android-shell .android-play-home .play-home-previous small {
+  color: var(--muted-foreground);
+  font-size: 0.76rem;
+}
+.android-shell .android-play-home .play-home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.android-shell .android-play-home .play-home-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.android-shell .android-play-home .play-home-resume-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.android-shell .android-play-home .play-home-bot-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-size: 1.35rem;
+  flex: 0 0 auto;
+}
+.android-shell .android-play-home .play-home-bot-avatar.large {
+  width: 54px;
+  height: 54px;
+  font-size: 1.7rem;
+}
+.android-shell .android-play-home .play-home-bot-avatar small {
+  font-size: 0.72rem;
+}
+.android-shell .android-play-home .play-home-resume-main strong,
+.android-shell .android-play-home .play-home-selected-bot strong {
+  font-size: 1rem;
+}
+.android-shell .android-play-home .play-home-resume-main p,
+.android-shell .android-play-home .play-home-selected-bot p {
+  margin: 2px 0 0;
+}
+.android-shell .android-play-home .play-home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+.android-shell .android-play-home .play-home-selected-bot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.android-shell .android-play-home .play-home-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.android-shell .android-play-home .play-home-setup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.android-shell .android-play-home .play-home-setup-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.android-shell .android-play-home .play-home-difficulties {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.android-shell .android-play-home .play-home-difficulty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+}
+.android-shell .android-play-home .play-home-difficulty.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 8px 22px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.android-shell .android-play-home .play-home-difficulty strong {
+  font-size: 0.82rem;
+}
+.android-shell .android-play-home .play-home-difficulty span,
+.android-shell .android-play-home .play-home-difficulty small {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+.android-shell .android-play-home .play-home-bots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.android-shell .android-play-home .play-home-bot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+}
+.android-shell .android-play-home .play-home-bot.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+}
+.android-shell .android-play-home .play-home-bot-copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.android-shell .android-play-home .play-home-bot-copy strong {
+  font-size: 0.86rem;
+}
+.android-shell .android-play-home .play-home-bot-copy small {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+}
+.android-shell .android-play-home .play-home-bot-arrow {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  flex: 0 0 auto;
+}
+.android-shell .android-play-home .play-home-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.android-shell .android-play-home .play-home-colors {
+  display: flex;
+  gap: 6px;
+}
+.android-shell .android-play-home .play-home-colors button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.8rem;
+}
+.android-shell .android-play-home .play-home-colors button.is-selected {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+.android-shell .android-play-home .play-home-clock {
+  display: grid;
+  gap: 4px;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+}
+.android-shell .android-play-home .play-home-clock select {
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  padding: 0 10px;
+}
+.android-shell .android-play-home .play-home-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-left: auto;
+}
+.android-shell .android-play-home .play-home-start > div {
+  display: grid;
+  gap: 1px;
+}
+.android-shell .android-play-home .play-home-start small {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+}
+.android-shell .android-play-home .play-home-footnote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+.android-shell .android-puzzle-home .puzzle-home-hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.android-shell .android-puzzle-home .card.puzzle-home-daily,
+.android-shell .android-puzzle-home .card.puzzle-home-continue,
+.android-shell .android-puzzle-home .card.puzzle-home-modes,
+.android-shell .android-puzzle-home .card.puzzle-home-categories,
+.android-shell .android-puzzle-home .card.puzzle-home-history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.android-shell .android-puzzle-home .puzzle-home-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.android-shell .android-puzzle-home .puzzle-home-daily h2,
+.android-shell .android-puzzle-home .puzzle-home-continue h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.15;
+}
+.android-shell .android-puzzle-home .puzzle-home-daily > p,
+.android-shell .android-puzzle-home .puzzle-home-continue > p {
+  margin: 0;
+}
+.android-shell .android-puzzle-home .puzzle-home-daily-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.android-shell .android-puzzle-home .puzzle-home-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.android-shell .android-puzzle-home .puzzle-home-stats > .card {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+}
+.android-shell .android-puzzle-home .puzzle-home-stats strong {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+.android-shell .android-puzzle-home .puzzle-home-stats span {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+}
+.android-shell .android-puzzle-home .puzzle-home-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.android-shell .android-puzzle-home .puzzle-home-section-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.android-shell .android-puzzle-home .puzzle-home-section-head p {
+  margin: 2px 0 0;
+}
+.android-shell .android-puzzle-home .puzzle-home-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.android-shell .android-puzzle-home .puzzle-home-mode-grid button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+}
+.android-shell .android-puzzle-home .puzzle-home-mode-grid button > span {
+  grid-row: span 2;
+  font-size: 1.35rem;
+}
+.android-shell .android-puzzle-home .puzzle-home-mode-grid strong {
+  font-size: 0.86rem;
+}
+.android-shell .android-puzzle-home .puzzle-home-mode-grid small {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  line-height: 1.25;
+}
+.android-shell .android-puzzle-home .puzzle-home-category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.android-shell .android-puzzle-home .puzzle-home-category-grid button {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+}
+.android-shell .android-puzzle-home .puzzle-home-category-grid button.is-empty {
+  opacity: 0.5;
+}
+.android-shell .android-puzzle-home .puzzle-home-category-icon {
+  font-size: 1.2rem;
+}
+.android-shell .android-puzzle-home .puzzle-home-category-grid strong {
+  font-size: 0.82rem;
+}
+.android-shell .android-puzzle-home .puzzle-home-category-grid small {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+}
+.android-shell .android-puzzle-home .puzzle-home-history .history-list {
+  max-height: 260px;
+  overflow: auto;
+}
+.android-shell .android-puzzle-home .puzzle-home-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 120px;
+  color: var(--muted-foreground);
+}
+.android-shell .android-puzzle-home .puzzle-home-loading .puzzle-spinner {
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 700px) {
+  .android-shell .android-play-home .play-home-hero,
+  .android-shell .android-puzzle-home .puzzle-home-hero {
+    grid-template-columns: 1fr;
+  }
+  .android-shell .android-play-home .play-home-grid {
+    grid-template-columns: 1fr;
+  }
+  .android-shell .android-play-home .play-home-difficulties {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .android-shell .android-play-home .play-home-options {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .android-shell .android-play-home .play-home-start {
+    margin-left: 0;
+  }
+  .android-shell .android-puzzle-home .puzzle-home-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .android-shell .android-puzzle-home .puzzle-home-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .android-shell .android-play-home .play-home-difficulties {
+    grid-template-columns: 1fr 1fr;
+  }
+  .android-shell .android-play-home .play-home-bots {
+    grid-template-columns: 1fr;
+  }
+  .android-shell .android-puzzle-home .puzzle-home-mode-grid,
+  .android-shell .android-puzzle-home .puzzle-home-category-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Final Android polish: fit board to viewport, compact panels, branded overlays ── */
+
+.android-shell .android-brand-logo,
+.android-shell .play-home-logo,
+.android-shell .play-start-logo,
+.android-shell .result-logo {
+  object-fit: contain;
+  border-radius: 12px;
+  background: rgba(4, 9, 7, 0.55);
+}
+
+.android-shell .android-brand-logo {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+}
+
+.android-shell .android-play-home > .page-head > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.android-shell .play-home-logo {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+
+.android-shell .play-head-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.android-shell .play-logo {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+}
+
+.android-shell .play-home-hero-card .play-home-hero-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 16px;
+}
+
+.android-shell .play-home-hero-card .play-home-hero-summary span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--android-border);
+  border-radius: 999px;
+  background: rgba(8, 11, 10, 0.4);
+  color: var(--android-muted);
+  font-size: 0.78rem;
+}
+
+.android-shell .play-home-hero-card .play-home-hero-summary strong {
+  color: var(--android-text);
+}
+
+.android-shell .play-start-card {
+  position: relative;
+  width: min(100%, 470px);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: 26px;
+  border: 1px solid rgba(84, 224, 138, 0.28);
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(84, 224, 138, 0.2), transparent 42%),
+    linear-gradient(155deg, #14201b, #0b100e);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+}
+
+.android-shell .play-start-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--android-border);
+  border-radius: 12px;
+  background: rgba(8, 11, 10, 0.55);
+  color: var(--android-text);
+}
+
+.android-shell .play-start-logo {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 10px;
+}
+
+.android-shell .play-start-kicker {
+  color: var(--android-accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.android-shell .play-start-card h2 {
+  margin: 4px 0 16px;
+  font-size: clamp(1.65rem, 6vw, 2.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.android-shell .play-start-opponent {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--android-border);
+  border-radius: 18px;
+  background: rgba(8, 11, 10, 0.42);
+}
+
+.android-shell .play-start-opponent > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.android-shell .play-start-opponent p {
+  margin: 0;
+}
+
+.android-shell .play-start-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.android-shell .play-start-grid > div {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid var(--android-border);
+  border-radius: 14px;
+  background: rgba(8, 11, 10, 0.38);
+}
+
+.android-shell .play-start-grid span {
+  color: var(--android-muted-2);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.android-shell .play-start-grid strong {
+  font-size: 0.9rem;
+}
+
+.android-shell .play-start-warning {
+  margin: 14px 0 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 180, 90, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 180, 90, 0.1);
+  color: #ffd9a8;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.android-shell .play-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.android-shell .play-home-start-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 8, 6, 0.74);
+  backdrop-filter: blur(10px);
+}
+
+.android-shell .play-page {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: 0 12px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.android-shell .play-page > .page-head {
+  flex: 0 0 auto;
+  padding: 10px 2px 6px;
+  margin: 0;
+}
+
+.android-shell .play-page > .play-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.android-shell .play-page .play-layout.panels-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.android-shell .play-page .board-column {
+  min-height: 0;
+  height: 100%;
+}
+
+.android-shell .play-page .board-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.android-shell .play-page .board-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.android-shell .play-page .board-frame {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.android-shell .play-page .board-frame .board,
+.android-shell .play-page .board {
+  width: min(100%, 560px, max(240px, calc(100dvh - 440px))) !important;
+  max-width: 560px;
+  max-height: 100%;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+
+.android-shell .play-page .play-side {
+  min-height: 0;
+  overflow: auto;
+}
+
+.android-shell .play-page .play-side:empty {
+  display: none;
+}
+
+.android-shell .play-page .captured-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 2px 6px;
+}
+
+.android-shell .play-page .captured-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--android-border);
+  border-radius: 12px;
+  background: rgba(8, 11, 10, 0.45);
+}
+
+.android-shell .play-page .captured-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  color: var(--android-muted);
+  font-size: 0.72rem;
+}
+
+.android-shell .play-page .captured-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.android-shell .play-page .captured-dot.white {
+  background: #f2f4f0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.android-shell .play-page .captured-dot.black {
+  background: #1a211f;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.android-shell .play-page .captured-pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  min-width: 0;
+}
+
+.android-shell .play-page .captured-piece {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.android-shell .play-page .captured-piece.white {
+  color: #f2f4f0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+}
+
+.android-shell .play-page .captured-piece.black {
+  color: #2b332f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.android-shell .play-page .resume-banner {
+  display: none;
+}
+
+.android-shell .play-page .board-controls {
+  gap: 6px;
+}
+
+.android-shell .play-page .board-controls-actions {
+  gap: 5px;
+}
+
+.android-shell .play-page .board-controls-actions .icon-btn,
+.android-shell .play-page .board-controls-actions button {
+  min-height: 38px;
+  padding-inline: 9px;
+}
+
+.android-shell .square.selected {
+  animation: android-selected-pulse 1.2s ease-in-out infinite;
+}
+
+.android-shell .square.check {
+  outline: 3px solid #ff6b6b;
+  outline-offset: -3px;
+}
+
+.android-shell .square.target {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.9), inset 0 0 0 8px rgba(0, 0, 0, 0.16);
+}
+
+.android-shell .square.capture-target {
+  animation: android-capture-target 900ms ease-out;
+}
+
+.android-shell .board-controls button:active,
+.android-shell .icon-btn:active,
+.android-shell .panel-tab:active,
+.android-shell .play-home-bot:active,
+.android-shell .play-home-difficulty:active {
+  transform: scale(0.985);
+  background: var(--android-surface-2);
+}
+
+.android-shell .result-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.android-shell .result-logo {
+  width: 76px;
+  height: 76px;
+}
+
+.android-shell .result-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.android-shell .result-actions .button {
+  width: 100%;
+}
+
+.android-shell .puzzle-complete-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 8, 6, 0.76);
+  backdrop-filter: blur(10px);
+}
+
+.android-shell .puzzle-complete-card {
+  width: min(100%, 430px);
+  padding: 24px;
+  border: 1px solid rgba(84, 224, 138, 0.3);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(84, 224, 138, 0.22), transparent 45%),
+    linear-gradient(155deg, #14201b, #0b100e);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.android-shell .puzzle-complete-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 10px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  color: #04120b;
+  background: linear-gradient(145deg, #9dffc0, var(--android-accent) 55%, #22c55e);
+  box-shadow: 0 12px 30px rgba(34, 197, 94, 0.28);
+}
+
+.android-shell .puzzle-complete-kicker {
+  color: var(--android-accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.android-shell .puzzle-complete-card h2 {
+  margin: 4px 0 6px;
+  font-size: 1.55rem;
+  letter-spacing: -0.03em;
+}
+
+.android-shell .puzzle-complete-card > p {
+  margin: 0;
+  color: var(--android-muted);
+}
+
+.android-shell .puzzle-complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.android-shell .android-creator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.android-shell .android-creator-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 15px;
+  border: 1px solid var(--android-border);
+  border-radius: 14px;
+  background: rgba(8, 11, 10, 0.55);
+  color: var(--android-text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.android-shell .android-creator-btn.youtube {
+  border-color: rgba(255, 110, 110, 0.4);
+  color: #ffd0d0;
+}
+
+.android-shell .android-creator-btn.github {
+  border-color: rgba(84, 224, 138, 0.35);
+  color: #c9ffd9;
+}
+
+.android-shell .android-creator-btn:active {
+  transform: scale(0.99);
+  background: var(--android-surface-2);
+}
+
+.android-shell .android-creator-mark img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+@keyframes android-selected-pulse {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 4px rgba(61, 220, 132, 0.9);
+  }
+  50% {
+    box-shadow: inset 0 0 0 6px rgba(61, 220, 132, 0.45);
+  }
+}
+
+@keyframes android-capture-target {
+  0% {
+    box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.95),
+      inset 0 0 0 9px rgba(0, 0, 0, 0.22);
+  }
+  55% {
+    box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 1),
+      inset 0 0 0 13px rgba(255, 120, 120, 0.4);
+  }
+  100% {
+    box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.95),
+      inset 0 0 0 9px rgba(0, 0, 0, 0.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .android-shell .square.selected,
+  .android-shell .square.capture-target {
+    animation: none;
+  }
+  .android-shell *,
+  .android-shell *::before,
+  .android-shell *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   Dedicated Android game screen (active Play vs Computer)
+   A compact header, opponent/status strip, measured square board,
+   compact player/captured line and a four-action toolbar. The global
+   tab bar and app header are hidden while this screen is mounted.
+   ============================================================ */
+
+.android-shell.is-game-active .android-header,
+.android-shell.is-game-active .android-tabbar,
+.android-shell.is-puzzle-active .android-tabbar {
+  display: none;
+}
+
+.android-shell.is-game-active,
+.android-shell.is-puzzle-active {
+  padding-bottom: 0;
+}
+
+.android-shell.is-game-active .android-content,
+.android-shell.is-puzzle-active .android-content {
+  padding: 0;
+}
+
+.android-shell.is-puzzle-active .puzzle-side {
+  display: none;
+}
+
+.android-shell .android-game-page {
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: none;
+  padding: env(safe-area-inset-top) 0 0;
+  background:
+    radial-gradient(circle at 50% -10%, rgba(84, 224, 138, 0.12), transparent 38%),
+    linear-gradient(180deg, #090d0b 0%, #0c1110 58%, #080b0a 100%);
+  color: var(--android-text);
+}
+
+.android-shell .game-header {
+  flex: 0 0 auto;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--android-border);
+  background: rgba(8, 11, 10, 0.94);
+}
+
+.android-shell .game-icon-button {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--android-border);
+  border-radius: 12px;
+  background: var(--android-surface);
+  color: var(--android-text);
+}
+
+.android-shell .game-icon-button:active {
+  transform: scale(0.97);
+  background: var(--android-surface-2);
+}
+
+.android-shell .game-brand {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.android-shell .game-logo {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  object-fit: contain;
+}
+
+.android-shell .game-brand-mark {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #9dffc0, var(--android-accent) 55%, #22c55e);
+  color: #04120b;
+  font-size: 1.35rem;
+}
+
+.android-shell .game-brand-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+}
+
+.android-shell .game-brand-text strong {
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+}
+
+.android-shell .game-brand-text span {
+  overflow: hidden;
+  color: var(--android-muted-2);
+  font-size: 0.64rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.android-shell .game-opponent {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--android-border);
+  background: rgba(16, 23, 21, 0.72);
+}
+
+.android-shell .game-opponent.active {
+  background: linear-gradient(90deg, rgba(84, 224, 138, 0.1), rgba(16, 23, 21, 0.72) 55%);
+}
+
+.android-shell .game-opponent-id {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.android-shell .game-opponent-avatar {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--android-border);
+  border-radius: 50%;
+  background: var(--android-surface-2);
+  font-size: 1.05rem;
+}
+
+.android-shell .game-opponent-id > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+
+.android-shell .game-opponent-id strong {
+  overflow: hidden;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.android-shell .game-opponent-id span {
+  overflow: hidden;
+  color: var(--android-muted-2);
+  font-size: 0.63rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.android-shell .game-opponent-clock {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.android-shell .game-opponent-clock span {
+  color: var(--android-muted-2);
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.android-shell .game-opponent-clock strong {
+  font-size: 0.82rem;
+}
+
+.android-shell .game-status {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 46%;
+  padding: 5px 8px;
+  border: 1px solid var(--android-border);
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.android-shell .game-status-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.android-shell .game-status.green {
+  color: #b8ffcf;
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(84, 224, 138, 0.35);
+}
+
+.android-shell .game-status.blue {
+  color: #bfe0ff;
+  background: rgba(56, 132, 255, 0.14);
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+.android-shell .game-status.amber {
+  color: #ffe0a8;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.android-shell .game-status.red {
+  color: #ffd0d0;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+.android-shell .game-engine-banner {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #ffe0a8;
+  font-size: 0.7rem;
+}
+
+.android-shell .game-engine-banner .btn {
+  min-height: 32px;
+  padding-inline: 8px;
+  font-size: 0.68rem;
+}
+
+.android-shell .game-board-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  touch-action: manipulation;
+}
+
+.android-shell .game-board-frame {
+  flex: 0 0 auto;
+  width: min(100%, 560px);
+  height: auto;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.android-shell .game-board-frame .board,
+.android-shell .android-game-page .game-board {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: 1;
+}
+
+.android-shell .game-player-section {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 10px 3px;
+}
+
+.android-shell .game-player {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border: 1px solid var(--android-border);
+  border-radius: 12px;
+  background: rgba(16, 23, 21, 0.82);
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.android-shell .game-player.active {
+  border-color: rgba(84, 224, 138, 0.62);
+  background: linear-gradient(90deg, rgba(84, 224, 138, 0.16), rgba(16, 23, 21, 0.82) 60%);
+  box-shadow: 0 0 0 1px rgba(84, 224, 138, 0.16), 0 8px 22px rgba(0, 0, 0, 0.24);
+}
+
+.android-shell .game-player.second {
+  flex: 0 0 auto;
+  max-width: 188px;
+  opacity: 0.92;
+}
+
+.android-shell .game-player-avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--android-surface-2);
+  font-size: 1rem;
+}
+
+.android-shell .game-player-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.android-shell .game-player-meta strong {
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.android-shell .game-player-meta span {
+  overflow: hidden;
+  color: var(--android-muted-2);
+  font-size: 0.6rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.android-shell .game-player-clock {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--android-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.android-shell .game-player.active .game-player-clock {
+  color: var(--android-accent);
+}
+
+.android-shell .game-captured {
+  min-width: 0;
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid var(--android-border);
+  border-radius: 10px;
+  color: var(--android-muted-2);
+  font-size: 0.6rem;
+}
+
+.android-shell .game-captured-label {
+  color: var(--android-muted);
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.android-shell .game-captured-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.android-shell .captured-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.android-shell .captured-dot.white {
+  background: #f2f4f0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+.android-shell .captured-dot.black {
+  background: #1a211f;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.android-shell .game-captured-icons {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.android-shell .captured-piece {
+  width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.android-shell .captured-piece.white {
+  color: #f2f4f0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+}
+
+.android-shell .captured-piece.black {
+  color: #2b332f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.android-shell .game-captured-icons em {
+  margin-left: 2px;
+  color: var(--android-muted-2);
+  font-size: 0.65rem;
+  font-style: normal;
+}
+
+.android-shell .game-toolbar {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--android-border);
+  background: rgba(8, 11, 10, 0.96);
+}
+
+.android-shell .game-toolbar .btn {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 5px;
+  font-size: 0.72rem;
+  gap: 4px;
+}
+
+.android-shell .game-menu-list,
+.android-shell .game-settings-list,
+.android-shell .puzzle-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.android-shell .game-menu-list button,
+.android-shell .game-settings-list button,
+.android-shell .puzzle-menu-list button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--android-border);
+  border-radius: 12px;
+  background: var(--android-surface);
+  color: var(--android-text);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+.android-shell .game-menu-list button:active,
+.android-shell .game-settings-list button:active,
+.android-shell .puzzle-menu-list button:active {
+  transform: scale(0.99);
+  background: var(--android-surface-2);
+}
+
+.android-shell .puzzle-android-toolbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--android-border);
+  background: rgba(8, 11, 10, 0.97);
+  backdrop-filter: blur(14px);
+}
+
+.android-shell .puzzle-android-toolbar .btn {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 5px;
+  font-size: 0.72rem;
+  gap: 4px;
+}
+
+.android-shell .puzzle-page {
+  padding-bottom: calc(70px + env(safe-area-inset-bottom));
+}
+
+.android-shell.is-puzzle-active .puzzle-page {
+  min-height: calc(100dvh - 60px);
+  padding-bottom: 75px;
+}
+
+.android-shell.is-puzzle-active .puzzle-android-toolbar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  z-index: 30;
+}
+
+@media (max-width: 420px) {
+  .android-shell .game-captured-icons {
+    display: none;
+  }
+
+  .android-shell .game-captured {
+    flex: 0 0 auto;
+  }
+
+  .android-shell .game-player {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+@media (max-height: 720px) {
+  .android-shell .game-header {
+    min-height: 50px;
+  }
+
+  .android-shell .game-opponent {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .android-shell .game-player-section {
+    padding-top: 4px;
+    padding-bottom: 2px;
+  }
+
+  .android-shell .game-toolbar {
+    padding-top: 5px;
+    padding-bottom: calc(5px + env(safe-area-inset-bottom));
+  }
+
+  .android-shell .game-toolbar .btn,
+  .android-shell .puzzle-android-toolbar .btn {
+    min-height: 40px;
+  }
+}

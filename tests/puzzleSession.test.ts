@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Puzzle } from '../src/types';
 import {
@@ -172,5 +172,23 @@ describe('shipped puzzle library', () => {
       expect(result.valid, `${p.id}: ${result.reason}`).toBe(true);
       expect(p.solution.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('retired puzzle archive', () => {
+  it('does not ship the obsolete 25-puzzle pre-upgrade file', () => {
+    const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
+    expect(existsSync(`${publicDir}puzzles.pre-upgrade.json`)).toBe(false);
+
+    const library = JSON.parse(
+      readFileSync(new URL('../public/puzzles.json', import.meta.url), 'utf8'),
+    ) as Puzzle[];
+    expect(library).toHaveLength(504);
+  });
+
+  it('does not leave the retired archive in a previously built dist', () => {
+    const distArchive = new URL('../dist/puzzles.pre-upgrade.json', import.meta.url);
+    if (!existsSync(distArchive)) return; // dist may not be built yet
+    expect(existsSync(distArchive)).toBe(false);
   });
 });

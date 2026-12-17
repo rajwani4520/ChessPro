@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -5,13 +6,17 @@ import {
   Check,
   FlipHorizontal2,
   Lightbulb,
+  MoreHorizontal,
   RotateCcw,
   Star,
   Trophy,
+  Undo2,
+  X,
 } from 'lucide-react';
 import type { BoardColor, Puzzle } from '../types';
 import { Board } from './Board';
 import { Button, Badge } from './UI';
+import { Modal, ConfirmDialog } from './Modal';
 import { categoryLabel, levelLabel, puzzleTheme } from '../core/puzzleLabels';
 import { turnLabel, turnPiece } from '../core/puzzleSession';
 
@@ -62,7 +67,12 @@ export type PuzzleExperienceProps = {
   onAutoOrientation: () => void;
   onTheme: (theme: BoardColor) => void;
   onToggleFavorite: () => void;
+  androidHintStages?: boolean;
+  androidExperience?: boolean;
+  onExit?: () => void;
   onBack: () => void;
+  onUndo?: () => void;
+  canUndo?: boolean;
 };
 
 export function PuzzleExperience({
@@ -105,7 +115,14 @@ export function PuzzleExperience({
   onTheme,
   onToggleFavorite,
   onBack,
+  androidHintStages = false,
+  androidExperience = false,
+  onExit,
+  onUndo,
+  canUndo,
 }: PuzzleExperienceProps) {
+  const [puzzleMenuOpen, setPuzzleMenuOpen] = useState(false);
+  const [confirmAbort, setConfirmAbort] = useState(false);
   const completed = Math.min(userMoves.length, solverMoves);
   const progress = solverMoves > 0 ? (completed / solverMoves) * 100 : 0;
   const showHint = hint && !solved;
@@ -119,6 +136,9 @@ export function PuzzleExperience({
       : [];
   const yourMove = turn === solverTurn;
   const subtitle = yourMove ? 'Your move' : 'Opponent replies…';
+  const hintStage = Math.min(hintIndex, solverMoves);
+  const showKeyTarget = hintIndex >= 2 && Boolean(hintMove);
+  const showRecommendedMove = hintIndex >= 3 && Boolean(expected);
 
   return (
     <div
@@ -272,29 +292,58 @@ export function PuzzleExperience({
           <div className="puzzle-hint" role="status">
             <Lightbulb size={16} aria-hidden="true" />
             <div className="puzzle-hint-text">
-              <strong>
-                Hint {Math.min(hintIndex, solverMoves)} of {solverMoves}
-              </strong>
-              <p>{puzzle.hint}</p>
-              {hintMove && expected && (
-                <p className="puzzle-hint-move">
-                  Play <strong>{expected}</strong> from {hintMove.from} to {hintMove.to}.
-                </p>
-              )}
-              {hintIndex > 1 && (
-                <ol className="puzzle-hint-list">
-                  {Array.from(
-                    {
-                      length: Math.min(
-                        hintIndex,
-                        Math.max(0, puzzle.solution.length - fullLine.length),
-                      ),
-                    },
-                    (_, index) => (
-                      <li key={index}>{puzzle.solution[fullLine.length + index] ?? '—'}</li>
-                    ),
+              {androidHintStages ? (
+                <>
+                  <strong>Hint {hintStage} of {solverMoves}</strong>
+                  {hintIndex === 1 && <p>{puzzle.hint}</p>}
+                  {showKeyTarget && hintMove && (
+                    <p className="puzzle-hint-move">
+                      Key target: <strong>{hintMove.from} → {hintMove.to}</strong>
+                    </p>
                   )}
-                </ol>
+                  {showRecommendedMove && expected && (
+                    <p className="puzzle-hint-move">
+                      Recommended move: <strong>{expected}</strong>
+                    </p>
+                  )}
+                  {hintIndex >= 2 && hintMove && expected && hintIndex < 3 && (
+                    <p className="muted small">
+                      Use the highlighted target, then try the move. The next hint reveals the full recommended move.
+                    </p>
+                  )}
+                  {hintIndex >= 3 && expected && (
+                    <p className="muted small">
+                      Play the recommended move, then continue the solution. Progress is saved locally.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <strong>
+                    Hint {Math.min(hintIndex, solverMoves)} of {solverMoves}
+                  </strong>
+                  <p>{puzzle.hint}</p>
+                  {hintMove && expected && (
+                    <p className="puzzle-hint-move">
+                      Play <strong>{expected}</strong> from {hintMove.from} to {hintMove.to}.
+                    </p>
+                  )}
+                  {hintIndex > 1 && (
+                    <ol className="puzzle-hint-list">
+                      {Array.from(
+                        {
+                          length: Math.min(
+                            hintIndex,
+                            Math.max(0, puzzle.solution.length - fullLine.length),
+                          ),
+                        },
+                        (_, index) => (
+                          <li key={index}>{puzzle.solution[fullLine.length + index] ?? '—'}</li>
+                        ),
+                      )}
+                    </ol>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -402,6 +451,107 @@ export function PuzzleExperience({
           </div>
         </div>
       </aside>
+
+      {androidExperience && (
+        <>
+          <div className="puzzle-android-toolbar" role="group" aria-label="Puzzle actions">
+            <Button onClick={() => setPuzzleMenuOpen(true)}>
+              <MoreHorizontal size={17} aria-hidden="true" />
+              Options
+            </Button>
+            <Button variant="soft" onClick={() => setConfirmAbort(true)}>
+              <X size={17} aria-hidden="true" />
+              Abort
+            </Button>
+            <Button variant="soft" onClick={onHint} disabled={solved || busy || hintComplete}>
+              <Lightbulb size={17} aria-hidden="true" />
+              Hint
+            </Button>
+            <Button
+              variant="soft"
+              onClick={onUndo}
+              disabled={solved || busy || !onUndo || canUndo === false}
+            >
+              <Undo2 size={17} aria-hidden="true" />
+              Undo
+            </Button>
+          </div>
+
+          <Modal
+            open={puzzleMenuOpen}
+            onClose={() => setPuzzleMenuOpen(false)}
+            title="Puzzle options"
+            description="Change puzzle or board view."
+            size="sm"
+            footer={
+              <Button variant="ghost" onClick={() => setPuzzleMenuOpen(false)}>
+                Close
+              </Button>
+            }
+          >
+            <div className="puzzle-menu-list">
+              <button type="button" onClick={() => { setPuzzleMenuOpen(false); onReset(); }}>
+                <RotateCcw size={16} aria-hidden="true" /> Reset
+              </button>
+              <button type="button" onClick={() => { setPuzzleMenuOpen(false); onPrevious(); }}>
+                <ArrowLeft size={16} aria-hidden="true" /> Previous
+              </button>
+              <button type="button" onClick={() => { setPuzzleMenuOpen(false); onNext(); }}>
+                <ArrowRight size={16} aria-hidden="true" /> Next
+              </button>
+              <button type="button" onClick={() => { setPuzzleMenuOpen(false); onFlip(); }}>
+                <FlipHorizontal2 size={16} aria-hidden="true" /> Flip board
+              </button>
+            </div>
+          </Modal>
+
+          <ConfirmDialog
+            open={confirmAbort}
+            onClose={() => setConfirmAbort(false)}
+            onConfirm={() => {
+              setConfirmAbort(false);
+              (onExit ?? onBack)();
+            }}
+            title="Abort this puzzle?"
+            message="The current attempt will be abandoned. Solved progress is saved locally."
+            confirmLabel="Abort puzzle"
+            danger
+          />
+        </>
+      )}
+
+      {androidExperience && solved && (
+        <div
+          className="puzzle-complete-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Puzzle completed"
+        >
+          <div className="puzzle-complete-card">
+            <span className="puzzle-complete-icon" aria-hidden="true">
+              <Trophy size={28} />
+            </span>
+            <p className="puzzle-complete-kicker">Puzzle complete</p>
+            <h2>{puzzle.title}</h2>
+            <p>
+              {puzzle.rating} · {completed}/{solverMoves} moves · progress saved locally.
+            </p>
+            <div className="puzzle-complete-actions">
+              <Button variant="green" onClick={onNext}>
+                Next puzzle <ArrowRight size={16} />
+              </Button>
+              {onExit && (
+                <Button variant="ghost" onClick={onExit}>
+                  Puzzle home
+                </Button>
+              )}
+              <Button variant="ghost" onClick={onBack}>
+                Library
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

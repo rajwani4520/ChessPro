@@ -166,6 +166,8 @@ export type Settings = {
   musicVolume: number;
   musicEnabled: boolean;
   mute: boolean;
+  /** Android: keep music muted while SFX remain available for gameplay recordings. */
+  streamerMode: boolean;
   performanceProfile: 'battery' | 'balanced' | 'performance';
   showCheckIndicator: boolean;
   confirmReset: boolean;

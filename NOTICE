@@ -1,0 +1,23 @@
+# NOTICE
+
+Copyright (c) 2026 ChessPro contributors.
+
+ChessPro is an independent offline-first chess application. It is not affiliated with Chess.com, Lichess, FIDE, the Stockfish founders or any platform partner.
+
+## ChessPro licence
+
+ChessPro's original source code, interface, design, lessons/openings content, puzzle verification tooling and generated audio are licensed under the GNU General Public License v3-or-later. See [LICENSE](LICENSE) for the full licence text. This notice is supplementary and does not replace or change the licence.
+
+## Third-party components
+
+- **Stockfish 19** — Copyright by the Stockfish developers; licensed under GPLv3. ChessPro bundles Stockfish, so ChessPro as a whole is distributed under GPLv3-or-later. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and the upstream Stockfish distribution.
+- **chess.js** — MIT; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and the package notice.
+- **Lucide / lucide-react** — ISC; see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+- **React / React DOM** — MIT; **Electron** — MIT; **Capacitor** — MIT; **Vite** — MIT; **Vitest** — MIT; **electron-builder** — MIT; **TypeScript** — Apache-2.0. These are used under their respective licences; see the dependency notices and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+- **Android SDK / build-tools / JDK components** — used at build time under their own licences; not redistributed in the application.
+- **Original synthesized audio** — generated locally by `scripts/gen-audio.py`; original work of ChessPro, licensed with the project. No third-party audio samples are bundled.
+- **Chess piece glyphs** — standard Unicode symbols rendered by system fonts; no third-party piece artwork is bundled.
+
+## No proprietary assets
+
+No proprietary third-party asset is redistributed without its licence. This project does not claim ownership of third-party software, engines, icons or fonts. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and [COPYRIGHT.md](COPYRIGHT.md) for details.

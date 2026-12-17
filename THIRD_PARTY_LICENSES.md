@@ -74,6 +74,12 @@ All sounds here are original synthesis, so the app bundles no third-party audio 
 sample-clearance risk. If a CC0 pack is adopted later, record its author, source URL, SPDX/licence
 identifier and any attribution requirement in this file and in `MANIFEST.json` before shipping.
 
+## Android final polish: Streamer mode and logo
+
+- **Streamer mode** is an Android-only UI setting (`streamerMode`, default `false`) added by the final 1.2.2 polish pass. It mutes background music while keeping sound effects enabled; the master volume, Sound effects, Music and Mute controls remain unchanged. It is persisted through the existing settings store. It introduces no new audio files and changes no audio licence.
+- **Logo:** the original project logo is `build/icon.png` (512×512, 19,712 bytes, SHA-256 `d28f7aaa85669d0694830074920c459f0a7f87a2685791195fe67015ce3c89d6`). The final pass copied it unchanged to `src/assets/chesspro-logo.png`; the original was not overwritten. It is original ChessPro branding (© 2026 ChessPro contributors), not a third-party image.
+- No additional third-party audio, logo or icon was added for this pass. The audio manifest remains the original `public/audio/MANIFEST.json` (19 synthesized assets); the `streamerMode` setting is application state, not an audio asset.
+
 ## License texts
 
 - GPL-3.0: [LICENSE](LICENSE) and https://www.gnu.org/licenses/gpl-3.0.txt

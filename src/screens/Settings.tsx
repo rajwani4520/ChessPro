@@ -49,7 +49,7 @@ const SOUND_PRESETS: { name: string; label: string }[] = [
   { name: 'achievement', label: 'Achievement' },
 ];
 
-export default function Settings() {
+export default function Settings({ androidExperience = false }: { androidExperience?: boolean }) {
   const {
     settings,
     updateSettings,
@@ -283,6 +283,14 @@ export default function Settings() {
             checked={settings.musicEnabled}
             onChange={(v) => updateSettings({ musicEnabled: v })}
           />
+          {androidExperience && (
+            <Toggle
+              label="Streamer mode"
+              description="Mute background music only; sound effects stay available for gameplay recordings."
+              checked={settings.streamerMode}
+              onChange={(v) => updateSettings({ streamerMode: v })}
+            />
+          )}
           <Toggle
             label="Mute all audio"
             description="Silences effects and music together."

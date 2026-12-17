@@ -197,7 +197,11 @@ export function playSfx(name: string, settings: Settings): void {
 
 export function setMusic(settings: Settings, enabled: boolean): void {
   const shouldPlay =
-    enabled && !settings.mute && settings.masterVolume > 0 && settings.musicVolume > 0;
+    enabled &&
+    !settings.streamerMode &&
+    !settings.mute &&
+    settings.masterVolume > 0 &&
+    settings.musicVolume > 0;
   musicOn = shouldPlay;
 
   if (!music) {
