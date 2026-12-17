@@ -1,7 +1,7 @@
 # ChessPro cleanup audit — 2026-12-15
 
 ## Safety checkpoint
-- Project: D:/ChessPro-New
+- Project: ChessPro repository (local path omitted)
 - Project size before cleanup: 5.4 GB (node_modules 811 MB, release 952 MB, release2 3.0 GB, archive 231 MB, backup 76 MB, .tmp 374 MB, dist 4.2 MB)
 - Git status: working tree has intentional app/feature changes plus generated/untracked files; no commit or publish performed.
 - Latest 1.2.1 SHA-256:

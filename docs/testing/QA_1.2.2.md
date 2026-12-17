@@ -1,5 +1,7 @@
 # ChessPro 1.2.2 — persistence bug fix / QA update
 
+> **Publication note:** this report records the pre-publication QA state. ChessPro v1.2.2 was later published on 2026-12-17; the notes preserve the evidence available at that time. This documentation commit does not modify release assets, tags or releases.
+
 ## Manual confirmation from user (latest fixed 1.2.2 portable)
 - The user manually tested the latest fixed ChessPro 1.2.2 portable build and reports that the game-saving/restoration issue is now working correctly.
 - User-confirmed: unfinished games persist and **Resume Game** after restarting works.
@@ -8,7 +10,7 @@
 - Fixed-build SHA-256 (staged and release2 copies):
   - `ChessPro Portable 1.2.2.exe` — `c7b3d5ba239b2390669fedf89b60947c2e7ba357dfbb5910f3c9ff163522030b`
   - `ChessPro Setup 1.2.2.exe` — `cf78c46b9bfeb6e0f842eeca98ca1a6c19ce745550b00bb911e2ace716704743`
-- This section records only the user's manual test. It does not replace an independent automated process-exit test from this environment; that attempt remained blocked by packaged-app launch failures. No v1.2.2 release/tag was created.
+- This section records only the user's manual test. It does not replace an independent automated process-exit test from this environment; that attempt remained blocked by packaged-app launch failures. At the time of this note, no v1.2.2 release/tag had been created; v1.2.2 was later published on 2026-12-17.
 
 ## Critical bug: unfinished game lost after restart
 

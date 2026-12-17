@@ -1,5 +1,12 @@
 # Security — ChessPro
 
+## Related documentation
+
+- [README](README.md) — project overview, releases, downloads and support.
+- [PRIVACY](PRIVACY.md) — local data and network behavior.
+- [BUILD_INSTRUCTIONS](BUILD_INSTRUCTIONS.md) — build, signing and verification context.
+- [CONTRIBUTING](CONTRIBUTING.md) — development and pull-request guidance.
+
 ## Design assumptions
 
 - Core functionality is offline and local. No account, cloud service, external API, CDN, analytics, advertising or telemetry is used by the core application.
@@ -29,8 +36,8 @@
 
 ## Build and signing
 
-- Windows builds produced for 1.0.0 are unsigned because no code-signing certificate is configured. Unsigned executables may trigger SmartScreen/warnings. Sign releases with `signtool` before public distribution.
-- The Android APK is signed with a local test keystore kept outside version control. Production distribution should use the developer's upload key and, where required, Play App Signing.
+- Public Windows builds 1.2.1 and 1.2.2 are unsigned because no code-signing certificate is configured. Unsigned executables may trigger SmartScreen/warnings. Sign releases with `signtool` before public distribution.
+- No public Android APK is published. The Android source build uses Capacitor's standard WebView storage; production distribution should use the developer's upload key and, where required, Play App Signing. The Android APK build uses a local test keystore kept outside version control.
 - Keep the signing keystore and passwords secure; losing them prevents updating previously signed apps with the same package identity.
 
 ## Known limitations
@@ -39,10 +46,17 @@
 - The Electron app runs with a context-isolated preload and no node integration; the main process serves local files only.
 - The APK release build uses R8/minification per the Capacitor/Gradle configuration; verify the final manifest and permissions for each distribution channel.
 
-## Recommendations before public release
+## Post-release maintenance
 
-1. Code-sign Windows executables and the Android APK/Play App Signing setup.
+1. Code-sign Windows executables and any future Android APK/Play App Signing setup.
 2. Run a final dependency audit and SCA scan.
 3. Test malicious/oversized backup imports and malformed PGN/FEN inputs.
 4. Test on low-memory devices and with the network disabled.
-5. Publish a SECURITY.md contact/private reporting process and a release checklist.
+5. Keep the security contact/private reporting channel current, and review release notes for known limitations.
+
+## Related documentation
+
+- [README](README.md) — project overview, releases and support.
+- [PRIVACY](PRIVACY.md) — local data and network behavior.
+- [BUILD_INSTRUCTIONS](BUILD_INSTRUCTIONS.md) — build and signing context.
+- [CONTRIBUTING](CONTRIBUTING.md) — development and pull-request guidance.

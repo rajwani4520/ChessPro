@@ -2,6 +2,14 @@
 
 All notable changes to ChessPro are documented here. The format follows Keep a Changelog where practical, and the project uses semantic versioning.
 
+## Related documentation
+
+- [README](README.md) — project overview, downloads, features and support.
+- [BUILD_INSTRUCTIONS](BUILD_INSTRUCTIONS.md) — build and packaging context.
+- [SECURITY](SECURITY.md) — security and signing context.
+- [PRIVACY](PRIVACY.md) — local data and network behavior.
+- [CONTRIBUTING](CONTRIBUTING.md) — development and pull-request guidance.
+
 ## [1.2.1] — 2026-12-15
 - Premium UI polish: consistent design system, navigation/active states, responsive layouts, puzzle turn indicator and solver-side orientation, review explanation hierarchy, and check highlighting for both colours.
 - Puzzle reliability: validated turn indicators, rapid Next/Previous safety, loading/error states, and recoverable invalid-FEN handling.

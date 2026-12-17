@@ -1,5 +1,12 @@
 # Build instructions
 
+## Related documentation
+
+- [README](README.md) — project overview, downloads and support.
+- [SECURITY](SECURITY.md) — security and signing context.
+- [CONTRIBUTING](CONTRIBUTING.md) — development and pull-request guidance.
+- [CHANGELOG](CHANGELOG.md) — release history.
+
 ## Prerequisites
 
 - Windows 10/11 for building Windows packages.

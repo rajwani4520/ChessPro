@@ -4,13 +4,13 @@ This folder keeps QA, engineering and release notes out of the root while preser
 
 ## Start here
 
-- [README](../README.md) — project overview, installation, features, downloads and licence.
-- [GitHub metadata recommendation](github-metadata.md) — description, topics, homepage, license and release-presentation guidance. Not applied; awaiting approval.
+- [README](../README.md) — project overview, downloads, features, installation, system requirements, privacy, licence and support.
+- [GitHub metadata](github-metadata.md) — applied description/topics, empty homepage, licence metadata and manual social-preview guidance.
 - [NOTICE](../NOTICE) — third-party and copyright notices.
 - [LICENSE](../LICENSE) — GPL-3.0-or-later full text.
 - [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) — component licences and notices.
-- [CHANGELOG.md](../CHANGELOG.md) — release history.
-- [SECURITY.md](../SECURITY.md) — security design and release recommendations.
+- [CHANGELOG.md](../CHANGELOG.md) — release history, including v1.2.2.
+- [SECURITY.md](../SECURITY.md) — security design, build/signing notes and post-release maintenance.
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — development and pull-request guidance.
 
 ## Root documents intentionally kept at the top level
@@ -38,4 +38,4 @@ This folder keeps QA, engineering and release notes out of the root while preser
 
 ## Note
 
-This folder is for documentation and QA evidence. It does not change application source code, functionality, licences, releases, tags or repository metadata.
+This folder is for documentation and QA evidence. It does not change application source code, functionality, licences, releases, tags or repository metadata. Repository metadata description/topics were applied through the GitHub API on 2026-12-17; the homepage remains empty and the social preview remains a manual repository setting.

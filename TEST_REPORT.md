@@ -1,6 +1,8 @@
 # Test report — ChessPro 1.2.1 (with 1.2.2 working-tree addendum)
 
-Legend: PASS = verified with the stated evidence; FAIL = a defect was found and fixed or remains; NOT TESTED = not executed in this environment; NOT APPLICABLE = the requirement does not apply or was intentionally not performed.
+> **Publication note:** this report preserves historical verification from the pre-publication period. ChessPro v1.2.2 was published on 2026-12-17; current release/download status is in `README.md` and `CHANGELOG.md`. This documentation commit does not modify release assets, tags or releases.
+
+Legend: PASS = verified with the stated evidence; FAIL = a defect was found and fixed or remains; NOT TESTED = not executed in this environment; NOT APPLICABLE = the requirement does not apply or was intentionally not tested.
 
 ## 1.2.1 — final verification
 - Typecheck: clean.

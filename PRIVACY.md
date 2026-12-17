@@ -2,6 +2,13 @@
 
 ChessPro is an offline-first chess application. It is designed to work without an account, internet connection, advertising, analytics, telemetry or cloud services.
 
+## Related documentation
+
+- [README](README.md) — project overview, downloads, privacy summary and support.
+- [SECURITY](SECURITY.md) — security design, input handling and build/signing notes.
+- [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) — component licences and notices.
+- [CONTRIBUTING](CONTRIBUTING.md) — development and pull-request guidance.
+
 ## What is stored locally
 - Game history, ratings, statistics and achievements.
 - Puzzle progress, favorites, hints and completed-history data.
